@@ -3,89 +3,100 @@
 **Projet** : Application de gestion de contenu multimédia (Groupe 12)
 **Formation** : L2 Informatique, module Java avancé
 **Dépôt** : `projet_java_G12` (`https://github.com/urielhgb7-arch/projet_java_G12`)
-**Version** : 1.0
-**Date** : 29/12/2026
-**Statut** : Validé (référence fonctionnelle et technique avant implémentation)
-**Documents liés** : [README.md](../README.md), [CONTRIBUTING.md](../CONTRIBUTING.md), [ORGANISATION_USER_STORIES.md](./ORGANISATION_USER_STORIES.md), [SPRINT_BOARD.md](./SPRINT_BOARD.md)
+**Version** : 2.0 (Architecture Modulaire à Isolation des Pannes, `F1` à `F14`, `RG1` à `RG20`)
+**Date** : 2026-12-29
+**Statut** : Référence technique consolidée (pré-implémentation Stage 2 BDD/TDD)
+**Documents liés** : [ENONCE_MCD_DICTIONNAIRE.md](./ENONCE_MCD_DICTIONNAIRE.md), [README.md](../README.md), [CONTRIBUTING.md](../CONTRIBUTING.md), [.gitignore](../.gitignore)
 
 ---
 
 ## 1. Contexte, objectifs et acteurs
 
 ### 1.1 Contexte et objectif
-Les fichiers multimédias (images, vidéos, audios, documents) sont souvent répartis entre plusieurs dossiers et appareils, ce qui complique leur classement, leur recherche et leur partage contrôlé.
-
-Le projet consiste à concevoir et développer une application de bureau **Java** (interface graphique **Swing** habillée avec **FlatLaf**) adossée à une base de données relationnelle **PostgreSQL** et un stockage local de fichiers. Elle permet à des utilisateurs authentifiés d'ajouter, organiser, rechercher et consulter leurs contenus multimédias tout en garantissant l'étanchéité des droits d'accès.
+Les fichiers multimédias (images, vidéos, audios, documents) sont souvent répartis entre plusieurs dossiers et appareils. Le projet vise à développer une application de bureau **Java** (interface **Swing** habillée avec **FlatLaf**) adossée à **PostgreSQL** et à un stockage local relatif, permettant de centraliser, organiser, partager de manière ciblée, évaluer, rechercher et consulter ces contenus tout en isolant chaque fonctionnalité dans un module indépendant résilient aux pannes (`RG20`).
 
 ### 1.2 Acteurs du système
-Conformément au sujet et à `README.md`, deux rôles exclusifs existent (`role_user` : `MEMBRE` ou `ADMIN`) :
 
 | Acteur | Valeur `role_user` | Droits fonctionnels |
 |---|---|---|
-| **Membre** | `MEMBRE` | Gère son profil (`F1`), ses propres médias (`F3`, `F5`), ses propres playlists (`F6`), et recherche/consulte les médias `PUBLIC` ainsi que ses propres médias `PRIVE` (`F7`). |
-| **Administrateur** | `ADMIN` | Dispose de tous les droits d'un membre, gère en plus les comptes utilisateurs et rôles (`F2`), les catégories (`F4`), et peut consulter, modifier ou supprimer l'ensemble des médias (publics et privés). Il n'accède pas aux playlists d'autrui (`RG6`). |
+| **Membre** | `MEMBRE` | Gère son profil (`F1`), ses médias (`F3`, `F5`, `F9`, `F13`, `F14`), ses playlists (`F6`), ses favoris (`F8`), ses évaluations (`F12`), son historique personnel (`F11`), ses recherches (`F7`) et les statistiques sur les médias actifs auxquels il a accès (`F10`). |
+| **Administrateur** | `ADMIN` | Dispose des droits d'un membre, gère en plus les comptes et rôles (`F2`), les catégories (`F4`), l'ensemble des médias (actifs et en corbeille), et peut modérer tout commentaire (`F12`). Conformément à `RG6` et `RG16`, il n'accède ni aux playlists ni à l'historique personnel d'autrui. |
 
 ### 1.3 Périmètre exclu (hors sujet)
-Pour éviter toute dérive fonctionnelle et rester maîtrisable en L2 :
 - Aucun serveur web distant, API REST, application mobile ou synchronisation cloud.
 - Aucun stockage de fichiers binaires (`BYTEA` / `BLOB`) dans PostgreSQL.
-- Aucun lecteur vidéo/audio embarqué lourd (ouverture déléguée à l'application système par défaut).
+- Aucun lecteur vidéo/audio embarqué lourd (ouverture déléguée à l'application système).
 - Aucune suppression autonome de son propre compte dans `F1` (seul `ADMIN` supprime un compte via `F2`).
-- Aucun partage collaboratif de playlists (une playlist reste strictement personnelle selon `RG6`).
+- Aucun partage collaboratif de playlists (`RG6`) ni consultation de l'historique d'un autre compte (`RG16`).
 
 ---
 
-## 2. Périmètre fonctionnel (F1 à F7)
+## 2. Périmètre fonctionnel (`F1` à `F14`) et lots d'équipe
 
-Les sept fonctionnalités ci-dessous reprennent strictement la numérotation, les intitulés de modules et le périmètre de l'énoncé.
+Les fonctionnalités `F1` à `F14` sont strictement identiques à [ENONCE_MCD_DICTIONNAIRE.md](./ENONCE_MCD_DICTIONNAIRE.md).
 
-| N° | Module | Fonctionnalités | Acteur | Précisions opérationnelles |
-|---|---|---|---|---|
-| **F1** | Comptes | S'inscrire, se connecter, se déconnecter, modifier son profil | Tous | Inscription avec e-mail unique et rôle forcé `MEMBRE`. Connexion vérifiée via BCrypt. Modification du profil (`nom_user`, `email_user`, mot de passe optionnel). Déconnexion vidant `SessionContext`. |
-| **F2** | Utilisateurs | Consulter et supprimer des comptes, attribuer un rôle | Administrateur | Liste des comptes sans exposition de `mdp_user`. Changement de `role_user` (`ADMIN` ou `MEMBRE`) et suppression avec cascade (`RG13`) et nettoyage des fichiers disque associés. Interdiction de laisser zéro compte `ADMIN`. |
-| **F3** | Médias | Ajouter, consulter, modifier, supprimer un média, choisir sa visibilité (public ou privé) | Tous | Import via `JFileChooser`, sélection du sous-type (`IMAGE`, `VIDEO`, `AUDIO`, `DOCUMENT`), saisie des métadonnées spécifiques, catégorie obligatoire (`RG4`), visibilité `PRIVE` par défaut (`RG9`), aperçu `IMAGE` dans Swing et ouverture système pour les autres types. |
-| **F4** | Catégories | Créer, modifier, supprimer une catégorie | Administrateur | CRUD réservé à `ADMIN`. Unicité de `nom_cat` (insensible à la casse). Suppression bloquée si au moins un média référence la catégorie (`RG12`). |
-| **F5** | Tags | Associer ou retirer des mots-clés sur un média | Tous | Création à la volée d'un tag s'il n'existe pas encore (unicité insensible à la casse sur `libelle_tag`), association/retrait sur un média que l'utilisateur a le droit de modifier (`RG10` ou `ADMIN`). |
-| **F6** | Playlists | Créer une playlist, y ajouter, retirer et ordonner des médias | Tous | Accès strict au propriétaire (`RG6`). Ajout limité aux médias consultables par l'utilisateur (`RG11`), sans doublon (`RG8`), avec réordonnancement atomique de `position` (`RG7`). Masquage dynamique des médias devenus inaccessibles (`RG11`). |
-| **F7** | Recherche | Chercher et filtrer par titre, type, catégorie, tag ou date | Tous | Filtres combinables en `AND` (tous optionnels). Respect systématique de la visibilité (`RG9`) : un `MEMBRE` ne voit jamais les médias `PRIVE` des autres utilisateurs. |
+| N° | Module | Package vertical | Fonctionnalités | Acteur | Obligatoire (`app.properties`) | Lot |
+|---|---|---|---|---|---|---|
+| **F1** | Comptes | `modules.auth` | S'inscrire, se connecter, se déconnecter, modifier son profil | Tous | Oui (`isRequired = true`) | Lot A |
+| **F2** | Utilisateurs | `modules.adminusers` | Consulter et supprimer des comptes, attribuer un rôle | Administrateur | Non (`module.adminusers.enabled`) | Lot A |
+| **F3** | Médias | `modules.media` | Ajouter, consulter, modifier, supprimer un média, choisir sa visibilité (public ou privé) | Tous | Oui (`isRequired = true`) | Lot B |
+| **F4** | Catégories | `modules.categories` | Créer, modifier, supprimer une catégorie | Administrateur | Non (`module.categories.enabled`) | Lot C |
+| **F5** | Tags | `modules.tags` | Associer ou retirer des mots-clés sur un média | Tous | Non (`module.tags.enabled`) | Lot C |
+| **F6** | Playlists | `modules.playlist` | Créer une playlist, y ajouter, retirer et ordonner des médias | Tous | Non (`module.playlist.enabled`) | Lot D |
+| **F7** | Recherche | `modules.search` | Chercher et filtrer par titre, type, catégorie, tag ou date | Tous | Non (`module.search.enabled`) | Lot D |
+| **F8** | Favoris | `modules.favorites` | Marquer ou retirer un média consultable en favori et consulter ses favoris | Tous | Non (`module.favorites.enabled`) | Lot D |
+| **F9** | Partage ciblé | `modules.sharing` | Accorder ou révoquer l'accès en lecture à un média privé pour un membre désigné | Tous | Non (`module.sharing.enabled`) | Lot A |
+| **F10** | Statistiques | `modules.stats` | Consulter les indicateurs (répartition par type et catégorie, volume occupé, médias les plus consultés et mieux notés) | Tous | Non (`module.stats.enabled`) | Lot C |
+| **F11** | Historique | `modules.history` | Enregistrer automatiquement les consultations de médias, afficher et vider son historique | Tous | Non (`module.history.enabled`) | Lot D |
+| **F12** | Évaluations | `modules.reviews` | Attribuer, modifier ou supprimer une note (1 à 5) et un commentaire sur un média consultable | Tous | Non (`module.reviews.enabled`) | Lot C |
+| **F13** | Corbeille | `modules.trash` | Placer un média à la corbeille, le restaurer ou le supprimer définitivement | Tous | Non (`module.trash.enabled`) | Lot B |
+| **F14** | Import assisté | `modules.smartimport` | Importer un fichier par glisser-déposer avec pré-remplissage automatique des métadonnées détectables | Tous | Non (`module.smartimport.enabled`) | Lot B |
 
-### Répartition cible en 4 lots équilibrés (alignée sur `ORGANISATION_USER_STORIES.md`)
-Après un **Sprint 0 commun** (`pom.xml`, DDL PostgreSQL, classes `model`, `util` et squelette `MainFrame`), le périmètre est découpé en **4 lots verticaux non assignés nominativement** (à répartir en réunion d'équipe) :
-- **Lot A** (13 pts) : `F1` Comptes et `F2` Administration des utilisateurs
-- **Lot B** (14 pts) : `F3` Médias (4 sous-types `XT`, stockage `./storage/` et visibilité)
-- **Lot C** (12 pts) : `F4` Catégories et `F5` Tags
-- **Lot D** (13 pts) : `F6` Playlists ordonnées et `F7` Recherche multicritère
+### Répartition Git cible (4 étudiants, alignée sur `CONTRIBUTING.md`)
+Un socle commun (`core/` + `pom.xml` + `sql/01_schema.sql`) est fusionné en premier, puis chaque étudiant développe son lot sans toucher aux autres packages `modules.*` :
+- **Lot A** : `modules.auth` (`F1`), `modules.adminusers` (`F2`), `modules.sharing` (`F9`)
+- **Lot B** : `modules.media` (`F3`), `modules.smartimport` (`F14`), `modules.trash` (`F13`)
+- **Lot C** : `modules.categories` (`F4`), `modules.tags` (`F5`), `modules.reviews` (`F12`), `modules.stats` (`F10`)
+- **Lot D** : `modules.playlist` (`F6`), `modules.favorites` (`F8`), `modules.history` (`F11`), `modules.search` (`F7`)
 
 ---
 
-## 3. Matrice de traçabilité des règles de gestion (RG1 à RG13)
+## 3. Matrice de traçabilité des règles de gestion (`RG1` à `RG20`)
 
-Chaque règle de gestion de l'énoncé est garantie au double niveau **base de données (PostgreSQL)** et **couche métier (Java `service`)** dès que techniquement applicable.
-
-| RG | Énoncé exact | Application SQL (PostgreSQL) | Application Java (`service` / `dao`) | Cas limite / vérification |
+| RG | Énoncé exact | Application SQL (PostgreSQL) | Application Java (`core` / `modules.*`) | Vérification clé |
 |---|---|---|---|---|
-| **RG1** | Chaque utilisateur a un seul rôle et une adresse e-mail unique. | Colonne `role_user` scalaire `NOT NULL DEFAULT 'MEMBRE' CHECK (role_user IN ('ADMIN', 'MEMBRE'))`. Contrainte `UNIQUE (email_user)` + index unique `LOWER(email_user)`. | Normalisation `trim().toLowerCase(Locale.ROOT)` sur `email_user` avant écriture. Vérification du rôle forcé à `MEMBRE` lors de l'inscription (`F1`). Capture `SQLSTATE 23505`. | `Alice@mail.com` et `alice@mail.com` sont considérés identiques et refusés. |
-| **RG2** | Un média est ajouté par un seul utilisateur. | Colonne `id_user INTEGER NOT NULL` sur `media` (FK vers `utilisateur(id_user)`). | `MediaService.ajouterMedia` impose `id_user = SessionContext.getCurrentUser().getIdUser()`. Non modifiable par la suite. | Impossible d'insérer un média sans `id_user` valide. |
-| **RG3** | Un média est d'un seul type : image, vidéo, audio ou document. | Table mère `media` + 4 tables filles (`image`, `video`, `audio`, `document`) avec PK=FK `id_media`. Triggers `BEFORE INSERT/UPDATE` d'exclusivité (`X`) et `CONSTRAINT TRIGGER DEFERRABLE INITIALLY DEFERRED` de totalité (`T`). | `MediaService` insère dans `media` puis dans **une seule** table fille au sein d'une transaction JDBC atomique (`setAutoCommit(false)`). Hiérarchie abstraite `Media` -> 4 sous-classes concrètes. | Un média sans sous-type ou présent dans deux tables filles échoue au `COMMIT` (`SQLSTATE 23514`). |
-| **RG4** | Un média appartient à une et une seule catégorie. | Colonne `id_cat INTEGER NOT NULL` sur `media` (FK vers `categorie(id_cat)`). | Validation obligatoire d'une catégorie existante dans `MediaFormDialog` et `MediaService`. | Impossible de créer ou modifier un média avec `id_cat = NULL`. |
-| **RG5** | Un média peut porter zéro ou plusieurs tags. | Table associative `etiqueter(id_media, id_tag)` avec PK composite `(id_media, id_tag)` et FK `ON DELETE CASCADE`. | `TagService.associerTag` / `retirerTag` vérifie le droit de modification (`RG10`). Création sans tag autorisée. | Pas de doublon `(id_media, id_tag)` grâce à la clé primaire composite. |
-| **RG6** | Une playlist appartient à un seul utilisateur, qui seul y a accès. | Colonne `id_user INTEGER NOT NULL` sur `playlist` (FK vers `utilisateur(id_user)`). | Toutes les méthodes de `PlaylistService` et requêtes de `PlaylistDAO` filtrent explicitement `AND p.id_user = ?` avec l'identifiant de l'utilisateur connecté, y compris pour un `ADMIN`. | Un utilisateur (même `ADMIN`) ne lit, ne modifie ni ne supprime la playlist d'un autre compte. |
-| **RG7** | Une playlist contient zéro ou plusieurs médias, dans un ordre défini. | Colonne `position INTEGER NOT NULL CHECK (position >= 1)` dans `contenir`. Contrainte `UNIQUE (id_playlist, position) DEFERRABLE INITIALLY DEFERRED`. | `PlaylistService.ordonnerMedias` met à jour les positions dans une transaction JDBC unique. Lectures triées par `ORDER BY c.position ASC`. | L'inversion de deux positions (1 et 2) passe sans collision temporaire grâce à `DEFERRABLE`. |
-| **RG8** | Un média apparaît au maximum une fois dans une même playlist. | Clé primaire composite `PRIMARY KEY (id_playlist, id_media)` sur `contenir`. | Contrôle préalable + capture `SQLSTATE 23505` renvoyant un message métier clair ("Ce média est déjà dans la playlist."). | Ajout double du même média rejeté. |
-| **RG9** | Le propriétaire choisit la visibilité de son média : public ou privé. Un média public est consultable par tous les utilisateurs connectés ; un média privé, seulement par son propriétaire et l'administrateur. | Colonne `visibilite_media VARCHAR(6) NOT NULL DEFAULT 'PRIVE' CHECK (visibilite_media IN ('PUBLIC', 'PRIVE'))`. | `MediaFormDialog` propose `PRIVE` sélectionné par défaut. Toute lecture (`MediaDAO`, `SearchDAO`, `PlaylistDAO`) applique `WHERE (m.visibilite_media = 'PUBLIC' OR m.id_user = ? OR ? = 'ADMIN')`. | Un média ajouté sans choix explicite reste `PRIVE`. Un `MEMBRE` tiers ne peut pas ouvrir un fichier `PRIVE` même en connaissant son `id_media`. |
-| **RG10** | Un membre ne modifie et ne supprime que ses propres médias. | Contrôle logique requis car PostgreSQL utilise un compte applicatif unique. Double vérification systématique dans les requêtes `UPDATE`/`DELETE` via `AND (id_user = ? OR ? = 'ADMIN')`. | `MediaService` (et `TagService` pour `F5`) vérifie `media.getIdUser() == currentUser.getIdUser() || currentUser.isAdmin()` avant toute modification, changement de visibilité, tag ou suppression. | Un `MEMBRE` tentant d'appeler un contrôleur sur le média d'autrui reçoit `UnauthorizedException`. |
-| **RG11** | Un utilisateur ne peut ajouter à ses playlists que les médias qu'il a le droit de consulter. Un média devenu inaccessible n'y est plus affiché. | Requête SQL de lecture dynamique sur `contenir` filtrée par `WHERE p.id_user = ? AND (m.visibilite_media = 'PUBLIC' OR m.id_user = ? OR ? = 'ADMIN')`. | À l'ajout, `PlaylistService` vérifie que le média est visible par l'utilisateur (`PUBLIC`, propriétaire ou `ADMIN`). La ligne dans `contenir` est conservée si le média devient `PRIVE`, afin de ne pas casser l'intégrité (il réapparaîtra s'il redevient `PUBLIC`). Calcul de `MAX(position) + 1` sur **toutes** les lignes de la playlist (visibles et masquées). | Un média passé de `PUBLIC` à `PRIVE` par son auteur disparaît immédiatement des playlists des autres membres, sans erreur ni collision de `position` lors d'un ajout ultérieur. |
-| **RG12** | Une catégorie qui contient des médias ne peut pas être supprimée. | Contrainte `FOREIGN KEY (id_cat) REFERENCES categorie(id_cat) ON DELETE RESTRICT` sur `media`. | `CategorieService.supprimerCategorie` vérifie l'existence et capture `SQLSTATE 23503` pour afficher un message clair avec le nombre de médias liés. | La suppression d'une catégorie vide réussit ; celle d'une catégorie utilisée échoue proprement. |
-| **RG13** | La suppression d'un compte entraîne celle de ses médias et playlists. | `ON DELETE CASCADE` sur `media.id_user` et `playlist.id_user` (et en cascade sur `image`, `video`, `audio`, `document`, `etiqueter`, `contenir`). | `UtilisateurService.supprimerCompte` ouvre une transaction JDBC, relève tous les `chemin_media` de l'utilisateur (`FOR UPDATE`), exécute le `DELETE FROM utilisateur`, effectue le `commit()`, puis appelle `StorageManager.deleteAllBestEffort(chemins)`. | Les fichiers disque ne sont jamais supprimés si la transaction SQL échoue. Si l'admin supprime son propre compte (et qu'il reste un autre `ADMIN`), déconnexion immédiate. |
+| **RG1** | Chaque utilisateur a un seul rôle et une adresse e-mail unique. | `role_user NOT NULL DEFAULT 'MEMBRE' CHECK (role_user IN ('ADMIN', 'MEMBRE'))`, `UNIQUE (email_user)` + index unique `LOWER(email_user)`. | Normalisation e-mail en minuscules, rôle forcé à `MEMBRE` à l'inscription (`F1`), traduction `SQLSTATE 23505`. | Doublon insensible à la casse refusé. |
+| **RG2** | Un média est ajouté par un seul utilisateur. | `media.id_user INTEGER NOT NULL` (FK `utilisateur`). | `id_user` imposé depuis `SessionContext` à la création, immuable ensuite. | Insertion sans `id_user` impossible. |
+| **RG3** | Un média est d'un seul type : image, vidéo, audio ou document. | Table `media` + 4 tables filles PK=FK `id_media`. Triggers `BEFORE` d'exclusivité (`X`) et `CONSTRAINT TRIGGER DEFERRABLE INITIALLY DEFERRED` de totalité (`T`). | Transaction JDBC atomique insérant dans `media` puis dans exactement 1 table fille. Hiérarchie `Media` + 4 sous-classes. | 0 ou 2 sous-types rejetés au `COMMIT` (`23514`). |
+| **RG4** | Un média appartient à une et une seule catégorie. | `media.id_cat INTEGER NOT NULL` (FK `categorie`). | Sélection obligatoire d'une catégorie existante à l'ajout (`F3`, `F14`) et modification. | `id_cat = NULL` rejeté. |
+| **RG5** | Un média peut porter zéro ou plusieurs tags. | Table `etiqueter(id_media, id_tag)` PK composite, FK `ON DELETE CASCADE`. | `modules.tags` contrôle le droit de modification (`RG10`) et l'unicité de `libelle_tag`. | Aucun doublon `(id_media, id_tag)`. |
+| **RG6** | Une playlist appartient à un seul utilisateur, qui seul y a accès. | `playlist.id_user INTEGER NOT NULL` (FK `utilisateur`). | Filtre `AND p.id_user = ?` sur toutes les requêtes de `modules.playlist`, y compris pour `ADMIN`. | Un `ADMIN` ne lit ni ne modifie la playlist d'autrui. |
+| **RG7** | Une playlist contient zéro ou plusieurs médias, dans un ordre défini. | `contenir.position INTEGER NOT NULL CHECK (position >= 1)` + `UNIQUE (id_playlist, position) DEFERRABLE INITIALLY DEFERRED`. | Réordonnancement atomique en transaction JDBC, lecture `ORDER BY c.position ASC`, `MAX(position) + 1` calculé sur toutes les lignes de la playlist (y compris masquées). | Inversion de positions sans collision temporaire. |
+| **RG8** | Un média apparaît au maximum une fois dans une même playlist. | `PRIMARY KEY (id_playlist, id_media)` sur `contenir`. | Contrôle préalable + capture `SQLSTATE 23505`. | Double ajout bloqué. |
+| **RG9** | Le propriétaire choisit la visibilité de son média : public ou privé (`PRIVE` par défaut). Un média public actif est consultable par tous les utilisateurs connectés ; un média privé actif est consultable par son propriétaire, l'administrateur et les membres bénéficiaires d'un partage ciblé. | `visibilite_media VARCHAR(10) NOT NULL DEFAULT 'PRIVE' CHECK (IN ('PUBLIC', 'PRIVE'))`, `date_suppression TIMESTAMPTZ NULL`, table `partager`. | Prédicat SQL canonique de visibilité active appliqué dans `media`, `search`, `playlist`, `favorites`, `stats`, `reviews` et `history`. | Un média `PRIVE` actif partagé devient lisible uniquement par le bénéficiaire désigné, en lecture seule. |
+| **RG10** | Un membre ne modifie, ne partage, ne place à la corbeille et ne supprime que ses propres médias (l'administrateur dispose de ces droits sur tous les médias et peut modérer tout commentaire). | Vérification `AND (id_user = ? OR ? = 'ADMIN')` dans `UPDATE`/`DELETE` sur `media`. Dans `evaluer`, un membre supprime/modifie uniquement sa ligne ; `ADMIN` peut supprimer toute ligne (`DELETE`). | Contrôles RBAC côté `service` avant chaque écriture dans `media`, `tags`, `sharing`, `trash`, `reviews`. | Un membre bénéficiaire d'un partage `F9` ne peut ni modifier ni supprimer ni repartager le média. |
+| **RG11** | Un utilisateur ne peut ajouter à ses playlists ou à ses favoris que les médias actifs qu'il a le droit de consulter. Un média devenu inaccessible ou placé à la corbeille n'y est plus affiché. | Prédicat SQL canonique `m.date_suppression IS NULL AND (PUBLIC OR proprietaire OR ADMIN OR partage)` dans les lectures de `contenir` et `favoriser`. | Vérification d'accès avant ajout dans `modules.playlist` et `modules.favorites`. Les lignes existantes sont conservées en base pour préserver l'intégrité en cas de restauration ou repartage. | Média passé `PRIVE`, partage révoqué ou mis en corbeille : immédiatement masqué des playlists et favoris tiers. |
+| **RG12** | Une catégorie qui contient des médias (actifs ou dans la corbeille) ne peut pas être supprimée. | `FOREIGN KEY (id_cat) REFERENCES categorie(id_cat) ON DELETE RESTRICT` sur `media` (couvre actifs et corbeille). | Capture `SQLSTATE 23503` dans `modules.categories` avec message explicite indiquant que des médias (actifs ou en corbeille) utilisent la catégorie. | Suppression impossible tant qu'un média en corbeille référence encore la catégorie. |
+| **RG13** | La suppression d'un compte entraîne celle de ses médias, playlists, favoris, partages, évaluations et historiques de consultation. | `ON DELETE CASCADE` sur `media.id_user`, `playlist.id_user`, `partager.id_user`, `favoriser.id_user`, `consulter.id_user`, `evaluer.id_user` (et cascades depuis `media` vers sous-types, `etiqueter`, `contenir`, `partager`, `favoriser`, `consulter`, `evaluer`). | `modules.adminusers` relève les `chemin_media` (`FOR UPDATE`), supprime le compte, `commit()`, puis purge les fichiers disque via `StorageManager.deleteAllBestEffort`. Bloque la suppression du dernier `ADMIN`. | Aucun orphelin SQL ; les fichiers ne sont jamais supprimés en cas de rollback. |
+| **RG14** | Le propriétaire d'un média privé peut accorder ou révoquer à tout moment un partage ciblé en lecture seule vers un autre utilisateur existant (hors lui-même), au maximum une fois par couple `(utilisateur, média)`. | Table `partager(id_user, id_media, date_partage)` PK `(id_user, id_media)` + trigger `BEFORE INSERT OR UPDATE` interdisant `NEW.id_user = media.id_user` (`SQLSTATE 23514`). | `modules.sharing` vérifie propriété (ou `ADMIN`), `date_suppression IS NULL`, `visibilite_media = 'PRIVE'`, destinataire existant différent du propriétaire. | Auto-partage et doublon rejetés en Java et en SQL. |
+| **RG15** | Un utilisateur peut marquer un média consultable en favori au maximum une fois. | Table `favoriser(id_user, id_media, date_favori)` PK `(id_user, id_media)`. | `modules.favorites` vérifie le prédicat de visibilité active avant `INSERT` et capture `23505`. | Double favori impossible. |
+| **RG16** | Chaque ouverture d'un média par un utilisateur met à jour son historique personnel de consultation (`date_consult` et compteur `nb_consult`). L'historique d'un utilisateur n'est visible que par lui-même. | Table `consulter(id_user, id_media, date_consult, nb_consult)` PK `(id_user, id_media)`, `CHECK (nb_consult > 0)`. Upsert atomique `INSERT ... ON CONFLICT DO UPDATE`. | `modules.media` publie `MediaOpenedEvent` sur `AppEventBus`. `modules.history` écoute l'événement en isolation. Toutes les lectures/vidages filtrent strictement `id_user = currentUser` (y compris pour `ADMIN`). | Un bug ou une désactivation de `modules.history` ne bloque jamais l'ouverture du média (`RG20`). |
+| **RG17** | Un utilisateur peut déposer au maximum une évaluation (`note_eval` entière de 1 à 5 et `commentaire_eval` facultatif) par média actif qu'il a le droit de consulter. | Table `evaluer(id_user, id_media, note_eval, commentaire_eval, date_eval)` PK `(id_user, id_media)`, `CHECK (note_eval BETWEEN 1 AND 5)`, `VARCHAR(500)`. | `modules.reviews` vérifie accès au média actif avant `INSERT`/mise à jour, autorise le propriétaire à modifier/supprimer son évaluation et `ADMIN` à supprimer tout commentaire (modération). | Note `0` ou `6`, commentaire `> 500` car. ou doublon refusés. |
+| **RG18** | La mise à la corbeille d'un média est une suppression logique réversible (`date_suppression` renseignée) : un média en corbeille est exclu des recherches, playlists, favoris, partages et statistiques courantes jusqu'à sa restauration ou sa suppression physique définitive. | `media.date_suppression TIMESTAMPTZ NULL`, index partiels `idx_media_actifs` et `idx_media_corbeille`. | `modules.trash` gère mise en corbeille (`SET date_suppression = CURRENT_TIMESTAMP`), restauration (`SET date_suppression = NULL`) et suppression définitive (`DELETE` + purge disque post-commit). Toutes les requêtes actives filtrent `m.date_suppression IS NULL`. | Restauration ramène le média avec ses tags, playlists, favoris, partages et évaluations intacts. |
+| **RG19** | Lors d'un import assisté (glisser-déposer ou sélecteur), les métadonnées détectées automatiquement (titre initial, extension, taille, dimensions d'image, nombre de pages PDF) restent modifiables manuellement en cas de format non reconnu. | Mêmes contraintes `media` + tables filles (`ck_image_*`, `ck_document_nb_pages`). | `modules.smartimport` extrait les métadonnées via `ImageIO` et `PdfBoxMetadataExtractor` (dans un `try/catch` isolé) et pré-remplit un formulaire éditable. | Un PDF chiffré ou corrompu affiche un avertissement discret et laisse l'utilisateur saisir `nb_pages` manuellement. |
+| **RG20** | L'application est découpée en modules fonctionnels isolés autour d'un noyau commun : toute erreur d'exécution ou désactivation d'un module est confinée à son panneau sans interrompre les autres modules. | Schéma partagé strictement propriétaire par module (chaque module n'écrit que dans ses tables dédiées). | Interface `FeatureModule`, `ModuleRegistry`, `FeatureFlags` (`app.properties`), Error Boundary Swing `SafeModulePanel` (sync + `SwingWorker`), `AppEventBus` isolant chaque abonné par `try/catch`, zéro import `modules.X -> modules.Y`. | Désactiver `module.stats.enabled=false` ou lever une exception dans `favorites` laisse `MainFrame` et tous les autres onglets opérationnels. |
 
 ---
 
 ## 4. Modèle de données et dictionnaire de données
 
-### 4.1 Fidélité au MCD Merise
-Le modèle relationnel ci-dessous traduit fidèlement et sans modification les **9 entités** (`UTILISATEUR`, `MEDIA`, `IMAGE`, `VIDEO`, `AUDIO`, `DOCUMENT`, `CATEGORIE`, `TAG`, `PLAYLIST`), les **5 associations** (`AJOUTER`, `CLASSER`, `ETIQUETER`, `CREER`, `CONTENIR`) et l'ensemble exact de leurs attributs. Aucune entité ni colonne métier supplémentaire n'a été ajoutée.
+### 4.1 Synthèse du modèle (15 tables PostgreSQL)
+Le dictionnaire exhaustif (`Code | Désignation | Type | Taille | Contrainte | Exemple | Appartient à`) et le MCD Merise complet figurent dans [ENONCE_MCD_DICTIONNAIRE.md](./ENONCE_MCD_DICTIONNAIRE.md). Les 15 tables physiques sont :
+1. **Entités principales (5)** : `utilisateur`, `categorie`, `tag`, `media` (avec `date_suppression`), `playlist`.
+2. **Sous-types `XT` de `media` (4)** : `image`, `video`, `audio`, `document`.
+3. **Associations `N,N` (6)** : `etiqueter`, `contenir`, `partager`, `favoriser`, `consulter`, `evaluer`.
 
-### 4.2 Diagramme MLD relationnel PostgreSQL
+### 4.2 Diagramme MLD relationnel PostgreSQL (`erDiagram`)
 
 ```mermaid
 erDiagram
@@ -116,6 +127,7 @@ erDiagram
         bigint taille_media
         timestamptz date_ajout
         varchar visibilite_media
+        timestamptz date_suppression
         integer id_user FK
         integer id_cat FK
     }
@@ -161,102 +173,95 @@ erDiagram
         integer position
     }
 
-    UTILISATEUR ||--o{ MEDIA : "AJOUTER (ON DELETE CASCADE)"
-    CATEGORIE ||--o{ MEDIA : "CLASSER (ON DELETE RESTRICT)"
+    PARTAGER {
+        integer id_user PK, FK
+        integer id_media PK, FK
+        timestamptz date_partage
+    }
+
+    FAVORISER {
+        integer id_user PK, FK
+        integer id_media PK, FK
+        timestamptz date_favori
+    }
+
+    CONSULTER {
+        integer id_user PK, FK
+        integer id_media PK, FK
+        timestamptz date_consult
+        integer nb_consult
+    }
+
+    EVALUER {
+        integer id_user PK, FK
+        integer id_media PK, FK
+        smallint note_eval
+        varchar commentaire_eval
+        timestamptz date_eval
+    }
+
+    UTILISATEUR ||--o{ MEDIA : "AJOUTER (CASCADE)"
+    CATEGORIE ||--o{ MEDIA : "CLASSER (RESTRICT)"
     MEDIA ||--o| IMAGE : "sous-type XT"
     MEDIA ||--o| VIDEO : "sous-type XT"
     MEDIA ||--o| AUDIO : "sous-type XT"
     MEDIA ||--o| DOCUMENT : "sous-type XT"
     MEDIA ||--o{ ETIQUETER : "ETIQUETER"
     TAG ||--o{ ETIQUETER : "ETIQUETER"
-    UTILISATEUR ||--o{ PLAYLIST : "CREER (ON DELETE CASCADE)"
+    UTILISATEUR ||--o{ PLAYLIST : "CREER (CASCADE)"
     PLAYLIST ||--o{ CONTENIR : "CONTENIR"
     MEDIA ||--o{ CONTENIR : "CONTENIR"
+    UTILISATEUR ||--o{ PARTAGER : "PARTAGER (CASCADE)"
+    MEDIA ||--o{ PARTAGER : "PARTAGER (CASCADE)"
+    UTILISATEUR ||--o{ FAVORISER : "FAVORISER (CASCADE)"
+    MEDIA ||--o{ FAVORISER : "FAVORISER (CASCADE)"
+    UTILISATEUR ||--o{ CONSULTER : "CONSULTER (CASCADE)"
+    MEDIA ||--o{ CONSULTER : "CONSULTER (CASCADE)"
+    UTILISATEUR ||--o{ EVALUER : "EVALUER (CASCADE)"
+    MEDIA ||--o{ EVALUER : "EVALUER (CASCADE)"
 ```
 
-### 4.3 Dictionnaire de données complet
+### 4.3 Propriété des tables par module (`RG20`)
+Chaque module détient l'écriture exclusive sur ses tables afin d'éviter les couplages cachés :
 
-| Entité / Table | Attribut / Colonne | Type PostgreSQL | Null | Contraintes / Défaut | Type Java | Description |
-|---|---|---|---|---|---|---|
-| `UTILISATEUR` (`utilisateur`) | `id_user` | `INTEGER` | Non | PK, `GENERATED ALWAYS AS IDENTITY` | `Integer` | Identifiant de l'utilisateur (unique, auto). |
-| | `nom_user` | `VARCHAR(100)` | Non | `CHECK (BTRIM(nom_user) <> '')` | `String` | Nom complet (A, taille 100, obligatoire). |
-| | `email_user` | `VARCHAR(150)` | Non | `UNIQUE`, index `LOWER(email_user)`, `CHECK (POSITION('@' IN email_user) > 1)` | `String` | Adresse e-mail (AN, taille 150, obligatoire, unique). |
-| | `mdp_user` | `VARCHAR(255)` | Non | `CHECK (BTRIM(mdp_user) <> '')` | `String` | Mot de passe haché BCrypt (AN, taille 255, obligatoire). |
-| | `role_user` | `VARCHAR(10)` | Non | `DEFAULT 'MEMBRE'`, `CHECK (role_user IN ('ADMIN', 'MEMBRE'))` | `RoleUser` | Rôle (A, taille 10, `ADMIN` ou `MEMBRE`). |
-| `MEDIA` (`media`) | `id_media` | `INTEGER` | Non | PK, `GENERATED ALWAYS AS IDENTITY` | `Integer` | Identifiant du média (unique, auto). |
-| | `titre_media` | `VARCHAR(150)` | Non | `CHECK (BTRIM(titre_media) <> '')` | `String` | Titre du média (AN, taille 150, obligatoire). |
-| | `desc_media` | `VARCHAR(500)` | Oui | Facultatif | `String` | Description libre (AN, taille 500, facultatif). |
-| | `chemin_media` | `VARCHAR(255)` | Non | `UNIQUE`, `CHECK (BTRIM(chemin_media) <> '')` | `String` | Chemin relatif du fichier (AN, taille 255, obligatoire, unique). |
-| | `format_media` | `VARCHAR(10)` | Non | `CHECK (BTRIM(format_media) <> '')` | `String` | Extension normalisée (AN, taille 10, obligatoire, ex. `mp4`). |
-| | `taille_media` | `BIGINT` | Non | `CHECK (taille_media > 0)` | `long` | Taille en octets (N, supérieure à 0). |
-| | `date_ajout` | `TIMESTAMPTZ` | Non | `DEFAULT CURRENT_TIMESTAMP` | `OffsetDateTime` | Date et heure d'ajout (DH, automatique). |
-| | `visibilite_media` | `VARCHAR(6)` | Non | `DEFAULT 'PRIVE'`, `CHECK (visibilite_media IN ('PUBLIC', 'PRIVE'))` | `VisibiliteMedia` | Visibilité choisie par le propriétaire (A, taille 6, `PUBLIC` ou `PRIVE`, `PRIVE` par défaut). |
-| | `id_user` (FK `AJOUTER`) | `INTEGER` | Non | FK -> `utilisateur(id_user)` `ON DELETE CASCADE` | `Integer` | Propriétaire ayant ajouté le média (`RG2`, `RG13`). |
-| | `id_cat` (FK `CLASSER`) | `INTEGER` | Non | FK -> `categorie(id_cat)` `ON DELETE RESTRICT` | `Integer` | Catégorie obligatoire du média (`RG4`, `RG12`). |
-| `IMAGE` (`image`) | `id_media` | `INTEGER` | Non | PK, FK -> `media(id_media)` `ON DELETE CASCADE` | `Integer` | Clé partagée avec la table mère `media`. |
-| | `largeur_img` | `INTEGER` | Non | `CHECK (largeur_img > 0)` | `int` | Largeur en pixels (N, supérieure à 0). |
-| | `hauteur_img` | `INTEGER` | Non | `CHECK (hauteur_img > 0)` | `int` | Hauteur en pixels (N, supérieure à 0). |
-| `VIDEO` (`video`) | `id_media` | `INTEGER` | Non | PK, FK -> `media(id_media)` `ON DELETE CASCADE` | `Integer` | Clé partagée avec la table mère `media`. |
-| | `duree_video` | `INTEGER` | Non | `CHECK (duree_video > 0)` | `int` | Durée en secondes (N, supérieure à 0). |
-| | `resolution_video` | `VARCHAR(10)` | Oui | Facultatif (ex. `720p`, `1080p`) | `String` | Résolution (AN, taille 10, facultatif). |
-| `AUDIO` (`audio`) | `id_media` | `INTEGER` | Non | PK, FK -> `media(id_media)` `ON DELETE CASCADE` | `Integer` | Clé partagée avec la table mère `media`. |
-| | `duree_audio` | `INTEGER` | Non | `CHECK (duree_audio > 0)` | `int` | Durée en secondes (N, supérieure à 0). |
-| | `artiste_audio` | `VARCHAR(100)` | Oui | Facultatif (ex. `Inconnu`) | `String` | Artiste (AN, taille 100, facultatif). |
-| `DOCUMENT` (`document`) | `id_media` | `INTEGER` | Non | PK, FK -> `media(id_media)` `ON DELETE CASCADE` | `Integer` | Clé partagée avec la table mère `media`. |
-| | `nb_pages` | `INTEGER` | Non | `CHECK (nb_pages > 0)` | `int` | Nombre de pages (N, supérieur à 0). |
-| `CATEGORIE` (`categorie`) | `id_cat` | `INTEGER` | Non | PK, `GENERATED ALWAYS AS IDENTITY` | `Integer` | Identifiant de la catégorie (unique, auto). |
-| | `nom_cat` | `VARCHAR(50)` | Non | `UNIQUE`, index `LOWER(nom_cat)`, non vide | `String` | Nom de la catégorie (AN, taille 50, obligatoire, unique). |
-| `TAG` (`tag`) | `id_tag` | `INTEGER` | Non | PK, `GENERATED ALWAYS AS IDENTITY` | `Integer` | Identifiant du tag (unique, auto). |
-| | `libelle_tag` | `VARCHAR(30)` | Non | `UNIQUE`, index `LOWER(libelle_tag)`, non vide | `String` | Mot-clé (AN, taille 30, obligatoire, unique). |
-| `PLAYLIST` (`playlist`) | `id_playlist` | `INTEGER` | Non | PK, `GENERATED ALWAYS AS IDENTITY` | `Integer` | Identifiant de la playlist (unique, auto). |
-| | `nom_playlist` | `VARCHAR(100)` | Non | `CHECK (BTRIM(nom_playlist) <> '')` | `String` | Nom de la playlist (AN, taille 100, obligatoire). |
-| | `date_creation` | `DATE` | Non | `DEFAULT CURRENT_DATE` | `LocalDate` | Date de création (D, automatique). |
-| | `id_user` (FK `CREER`) | `INTEGER` | Non | FK -> `utilisateur(id_user)` `ON DELETE CASCADE` | `Integer` | Propriétaire exclusif (`RG6`, `RG13`). |
-| `ETIQUETER` (`etiqueter`) | `id_media` | `INTEGER` | Non | PK composite, FK -> `media(id_media)` `ON DELETE CASCADE` | `Integer` | Média étiqueté (`RG5`). |
-| | `id_tag` | `INTEGER` | Non | PK composite, FK -> `tag(id_tag)` `ON DELETE CASCADE` | `Integer` | Tag associé (`RG5`). |
-| `CONTENIR` (`contenir`) | `id_playlist` | `INTEGER` | Non | PK composite, FK -> `playlist(id_playlist)` `ON DELETE CASCADE` | `Integer` | Playlist concernée (`RG7`, `RG8`). |
-| | `id_media` | `INTEGER` | Non | PK composite, FK -> `media(id_media)` `ON DELETE CASCADE` | `Integer` | Média contenu (`RG7`, `RG8`). |
-| | `position` | `INTEGER` | Non | `CHECK (position > 0)`, `UNIQUE (id_playlist, position) DEFERRABLE INITIALLY DEFERRED` | `int` | Rang dans la playlist (N, supérieur à 0, unique par playlist). |
-
-### 4.4 Correspondance des associations Merise
-
-| Association | Cardinalités MCD | Traduction relationnelle | Politique `ON DELETE` |
-|---|---|---|---|
-| `AJOUTER` | `UTILISATEUR` (0,n) - (1,1) `MEDIA` | FK `id_user NOT NULL` dans `media` | `ON DELETE CASCADE` (`RG13`) |
-| `CLASSER` | `MEDIA` (1,1) - (0,n) `CATEGORIE` | FK `id_cat NOT NULL` dans `media` | `ON DELETE RESTRICT` (`RG12`) |
-| `ETIQUETER` | `MEDIA` (0,n) - (0,n) `TAG` | Table associative `etiqueter(id_media, id_tag)` | `ON DELETE CASCADE` des deux côtés |
-| `CREER` | `UTILISATEUR` (0,n) - (1,1) `PLAYLIST` | FK `id_user NOT NULL` dans `playlist` | `ON DELETE CASCADE` (`RG13`) |
-| `CONTENIR` | `PLAYLIST` (0,n) - (0,n) `MEDIA` (attribut `position`) | Table associative `contenir(id_playlist, id_media, position)` | `ON DELETE CASCADE` des deux côtés |
-
-### 4.5 Garantie de l'exclusivité et de la totalité (XT) sans colonne ajoutée
-Afin de respecter strictement le dictionnaire de données (aucune colonne `type_media` inventée dans `media`), la spécialisation **XT** (disjointe et totale) de `MEDIA` repose sur trois garde-fous complémentaires :
-1. **Exclusivité (`X`)** : un trigger `BEFORE INSERT OR UPDATE OF id_media` sur chacune des 4 tables filles (`image`, `video`, `audio`, `document`) verrouille la ligne mère (`FOR UPDATE`) puis vérifie l'absence de `id_media` dans les 3 autres tables filles. En cas de collision, PostgreSQL lève une erreur `SQLSTATE 23514`.
-2. **Totalité (`T`)** : un `CONSTRAINT TRIGGER ... DEFERRABLE INITIALLY DEFERRED` posé sur `media` (`AFTER INSERT`) et sur les 4 tables filles (`AFTER INSERT OR UPDATE OF id_media OR DELETE`) vérifie au moment du `COMMIT` que tout `id_media` encore présent dans `media` possède **exactement 1** ligne parmi les 4 tables filles. Lors d'un `DELETE CASCADE` sur `media` ou `utilisateur`, la ligne mère n'existe plus au `COMMIT`, donc la suppression passe sans erreur.
-3. **Transaction atomique Java** : `MediaService.ajouterMedia` exécute `INSERT INTO media` puis `INSERT INTO <sous-type>` dans la même transaction (`autoCommit = false`), puis appelle `commit()`.
-
-À la lecture, `MediaDAO` effectue un `LEFT JOIN` sur `image`, `video`, `audio` et `document`. Grâce à l'invariant XT, une seule des 4 jointures est non nulle et détermine la sous-classe Java instanciée (`ImageMedia`, `VideoMedia`, `AudioMedia` ou `DocumentMedia`).
+| Module | Tables en écriture exclusive | Tables lues (jointures `SELECT` uniquement) |
+|---|---|---|
+| `modules.auth` | `utilisateur` (inscription, profil) | `utilisateur` |
+| `modules.adminusers` | `utilisateur` (rôle, suppression cascade `RG13`) | `utilisateur`, `media` (collecte `chemin_media` avant delete) |
+| `modules.media` | `media`, `image`, `video`, `audio`, `document` (création, MAJ, visibilité) | `categorie`, `partager`, `tag`, `etiqueter` |
+| `modules.smartimport` | Délègue la création atomique via le port `core.contract.MediaWritePort` | `categorie` |
+| `modules.trash` | `media` (`date_suppression` et `DELETE` définitif) | `media` (+ 4 sous-types) |
+| `modules.categories` | `categorie` | `categorie`, `media` (comptage pour message `RG12`) |
+| `modules.tags` | `tag`, `etiqueter` | `tag`, `etiqueter`, `media` |
+| `modules.playlist` | `playlist`, `contenir` | `playlist`, `contenir`, `media`, `partager` |
+| `modules.search` | Aucune (lecture seule) | `media` (+ 4 sous-types), `categorie`, `etiqueter`, `tag`, `partager` |
+| `modules.favorites` | `favoriser` | `favoriser`, `media`, `partager` |
+| `modules.sharing` | `partager` | `partager`, `media`, `utilisateur` |
+| `modules.history` | `consulter` | `consulter`, `media`, `partager` |
+| `modules.reviews` | `evaluer` | `evaluer`, `media`, `utilisateur`, `partager` |
+| `modules.stats` | Aucune (lecture seule) | `media` (+ 4 sous-types), `categorie`, `consulter`, `evaluer`, `partager` |
 
 ---
 
-## 5. Script DDL PostgreSQL de référence et requêtes critiques
+## 5. Script DDL PostgreSQL 14+ de référence et requêtes critiques
 
-### 5.1 Script DDL complet (PostgreSQL 14+)
-Ce script de référence est prêt à être exécuté dans une base PostgreSQL vierge (il sera placé dans `sql/01_schema.sql` lors du Sprint 0 commun).
+### 5.1 Script DDL complet (15 tables + triggers XT + anti-auto-partage)
+Ce script sera versionné dans `sql/01_schema.sql` au Lot 0.
 
 ```sql
 -- =============================================================================
 -- Schema PostgreSQL 14+ : Application de gestion de contenu multimedia (Groupe 12)
--- Fidele a 100% au MCD Merise et aux tailles/contraintes du dictionnaire de donnees.
+-- Version 2.0 : 15 tables (F1..F14, RG1..RG20), fidele au MCD et au dictionnaire.
 -- =============================================================================
 
 BEGIN;
 
 -- 1. UTILISATEUR
 CREATE TABLE utilisateur (
-    id_user    INTEGER      GENERATED ALWAYS AS IDENTITY,
+    id_user    INTEGER GENERATED ALWAYS AS IDENTITY,
     nom_user   VARCHAR(100) NOT NULL,
-    email_user VARCHAR(150) NOT NULL,
-    mdp_user   VARCHAR(255) NOT NULL,
+    email_user VARCHAR(255) NOT NULL,
+    mdp_user   VARCHAR(100) NOT NULL,
     role_user  VARCHAR(10)  NOT NULL DEFAULT 'MEMBRE',
     CONSTRAINT pk_utilisateur PRIMARY KEY (id_user),
     CONSTRAINT uq_utilisateur_email UNIQUE (email_user),
@@ -271,8 +276,8 @@ CREATE UNIQUE INDEX uq_utilisateur_email_lower
 
 -- 2. CATEGORIE
 CREATE TABLE categorie (
-    id_cat  INTEGER     GENERATED ALWAYS AS IDENTITY,
-    nom_cat VARCHAR(50) NOT NULL,
+    id_cat  INTEGER GENERATED ALWAYS AS IDENTITY,
+    nom_cat VARCHAR(100) NOT NULL,
     CONSTRAINT pk_categorie PRIMARY KEY (id_cat),
     CONSTRAINT uq_categorie_nom UNIQUE (nom_cat),
     CONSTRAINT ck_categorie_nom_non_vide CHECK (BTRIM(nom_cat) <> '')
@@ -283,8 +288,8 @@ CREATE UNIQUE INDEX uq_categorie_nom_lower
 
 -- 3. TAG
 CREATE TABLE tag (
-    id_tag      INTEGER     GENERATED ALWAYS AS IDENTITY,
-    libelle_tag VARCHAR(30) NOT NULL,
+    id_tag      INTEGER GENERATED ALWAYS AS IDENTITY,
+    libelle_tag VARCHAR(60) NOT NULL,
     CONSTRAINT pk_tag PRIMARY KEY (id_tag),
     CONSTRAINT uq_tag_libelle UNIQUE (libelle_tag),
     CONSTRAINT ck_tag_libelle_non_vide CHECK (BTRIM(libelle_tag) <> '')
@@ -293,16 +298,17 @@ CREATE TABLE tag (
 CREATE UNIQUE INDEX uq_tag_libelle_lower
     ON tag (LOWER(libelle_tag));
 
--- 4. MEDIA (table mere de la specialisation XT)
+-- 4. MEDIA (table mere XT + suppression logique corbeille F13/RG18)
 CREATE TABLE media (
-    id_media         INTEGER      GENERATED ALWAYS AS IDENTITY,
-    titre_media      VARCHAR(150) NOT NULL,
-    desc_media       VARCHAR(500),
-    chemin_media     VARCHAR(255) NOT NULL,
-    format_media     VARCHAR(10)  NOT NULL,
+    id_media         INTEGER GENERATED ALWAYS AS IDENTITY,
+    titre_media      VARCHAR(200) NOT NULL,
+    desc_media       TEXT,
+    chemin_media     VARCHAR(500) NOT NULL,
+    format_media     VARCHAR(20)  NOT NULL,
     taille_media     BIGINT       NOT NULL,
     date_ajout       TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    visibilite_media VARCHAR(6)   NOT NULL DEFAULT 'PRIVE',
+    visibilite_media VARCHAR(10)  NOT NULL DEFAULT 'PRIVE',
+    date_suppression TIMESTAMPTZ,
     id_user          INTEGER      NOT NULL,
     id_cat           INTEGER      NOT NULL,
     CONSTRAINT pk_media PRIMARY KEY (id_media),
@@ -316,7 +322,7 @@ CREATE TABLE media (
     CONSTRAINT fk_media_utilisateur FOREIGN KEY (id_user)
         REFERENCES utilisateur (id_user)
         ON DELETE CASCADE,
-    -- RG4 et RG12
+    -- RG4 et RG12 (couvre medias actifs et medias en corbeille)
     CONSTRAINT fk_media_categorie FOREIGN KEY (id_cat)
         REFERENCES categorie (id_cat)
         ON DELETE RESTRICT
@@ -326,8 +332,10 @@ CREATE INDEX idx_media_user ON media (id_user);
 CREATE INDEX idx_media_cat ON media (id_cat);
 CREATE INDEX idx_media_visibilite ON media (visibilite_media);
 CREATE INDEX idx_media_date_ajout ON media (date_ajout);
+CREATE INDEX idx_media_actifs ON media (date_ajout DESC) WHERE date_suppression IS NULL;
+CREATE INDEX idx_media_corbeille ON media (id_user, date_suppression DESC) WHERE date_suppression IS NOT NULL;
 
--- 5. Tables filles (heritage par tables separees, PK = FK ON DELETE CASCADE)
+-- 5. Tables filles (heritage XT, PK = FK ON DELETE CASCADE)
 CREATE TABLE image (
     id_media    INTEGER NOT NULL,
     largeur_img INTEGER NOT NULL,
@@ -343,23 +351,24 @@ CREATE TABLE image (
 CREATE TABLE video (
     id_media         INTEGER     NOT NULL,
     duree_video      INTEGER     NOT NULL,
-    resolution_video VARCHAR(10),
+    resolution_video VARCHAR(30) NOT NULL,
     CONSTRAINT pk_video PRIMARY KEY (id_media),
     CONSTRAINT fk_video_media FOREIGN KEY (id_media)
         REFERENCES media (id_media)
         ON DELETE CASCADE,
-    CONSTRAINT ck_video_duree CHECK (duree_video > 0)
+    CONSTRAINT ck_video_duree CHECK (duree_video >= 0),
+    CONSTRAINT ck_video_resolution_non_vide CHECK (BTRIM(resolution_video) <> '')
 );
 
 CREATE TABLE audio (
     id_media      INTEGER      NOT NULL,
     duree_audio   INTEGER      NOT NULL,
-    artiste_audio VARCHAR(100),
+    artiste_audio VARCHAR(150),
     CONSTRAINT pk_audio PRIMARY KEY (id_media),
     CONSTRAINT fk_audio_media FOREIGN KEY (id_media)
         REFERENCES media (id_media)
         ON DELETE CASCADE,
-    CONSTRAINT ck_audio_duree CHECK (duree_audio > 0)
+    CONSTRAINT ck_audio_duree CHECK (duree_audio >= 0)
 );
 
 CREATE TABLE document (
@@ -390,7 +399,7 @@ CREATE INDEX idx_etiqueter_tag ON etiqueter (id_tag);
 -- 7. PLAYLIST (RG6 et RG13)
 CREATE TABLE playlist (
     id_playlist   INTEGER      GENERATED ALWAYS AS IDENTITY,
-    nom_playlist  VARCHAR(100) NOT NULL,
+    nom_playlist  VARCHAR(150) NOT NULL,
     date_creation DATE         NOT NULL DEFAULT CURRENT_DATE,
     id_user       INTEGER      NOT NULL,
     CONSTRAINT pk_playlist PRIMARY KEY (id_playlist),
@@ -414,14 +423,84 @@ CREATE TABLE contenir (
     CONSTRAINT fk_contenir_media FOREIGN KEY (id_media)
         REFERENCES media (id_media)
         ON DELETE CASCADE,
-    CONSTRAINT ck_contenir_position_positive CHECK (position > 0),
+    CONSTRAINT ck_contenir_position_positive CHECK (position >= 1),
     CONSTRAINT uq_contenir_playlist_position UNIQUE (id_playlist, position)
         DEFERRABLE INITIALLY DEFERRED
 );
 
 CREATE INDEX idx_contenir_media ON contenir (id_media);
 
--- 9. Trigger d'exclusivite (X) de l'heritage MEDIA
+-- 9. PARTAGER (F9, RG9, RG13, RG14)
+CREATE TABLE partager (
+    id_user      INTEGER     NOT NULL,
+    id_media     INTEGER     NOT NULL,
+    date_partage TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pk_partager PRIMARY KEY (id_user, id_media),
+    CONSTRAINT fk_partager_utilisateur FOREIGN KEY (id_user)
+        REFERENCES utilisateur (id_user)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_partager_media FOREIGN KEY (id_media)
+        REFERENCES media (id_media)
+        ON DELETE CASCADE
+);
+
+CREATE INDEX idx_partager_media ON partager (id_media);
+
+-- 10. FAVORISER (F8, RG11, RG13, RG15)
+CREATE TABLE favoriser (
+    id_user     INTEGER     NOT NULL,
+    id_media    INTEGER     NOT NULL,
+    date_favori TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pk_favoriser PRIMARY KEY (id_user, id_media),
+    CONSTRAINT fk_favoriser_utilisateur FOREIGN KEY (id_user)
+        REFERENCES utilisateur (id_user)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_favoriser_media FOREIGN KEY (id_media)
+        REFERENCES media (id_media)
+        ON DELETE CASCADE
+);
+
+CREATE INDEX idx_favoriser_media ON favoriser (id_media);
+
+-- 11. CONSULTER (F11, RG13, RG16)
+CREATE TABLE consulter (
+    id_user      INTEGER     NOT NULL,
+    id_media     INTEGER     NOT NULL,
+    date_consult TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    nb_consult   INTEGER     NOT NULL DEFAULT 1,
+    CONSTRAINT pk_consulter PRIMARY KEY (id_user, id_media),
+    CONSTRAINT fk_consulter_utilisateur FOREIGN KEY (id_user)
+        REFERENCES utilisateur (id_user)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_consulter_media FOREIGN KEY (id_media)
+        REFERENCES media (id_media)
+        ON DELETE CASCADE,
+    CONSTRAINT ck_consulter_nb_positif CHECK (nb_consult > 0)
+);
+
+CREATE INDEX idx_consulter_user_date ON consulter (id_user, date_consult DESC);
+CREATE INDEX idx_consulter_media ON consulter (id_media);
+
+-- 12. EVALUER (F12, RG10, RG13, RG17)
+CREATE TABLE evaluer (
+    id_user          INTEGER      NOT NULL,
+    id_media         INTEGER      NOT NULL,
+    note_eval        SMALLINT     NOT NULL,
+    commentaire_eval VARCHAR(500),
+    date_eval        TIMESTAMPTZ  NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pk_evaluer PRIMARY KEY (id_user, id_media),
+    CONSTRAINT fk_evaluer_utilisateur FOREIGN KEY (id_user)
+        REFERENCES utilisateur (id_user)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_evaluer_media FOREIGN KEY (id_media)
+        REFERENCES media (id_media)
+        ON DELETE CASCADE,
+    CONSTRAINT ck_evaluer_note CHECK (note_eval BETWEEN 1 AND 5)
+);
+
+CREATE INDEX idx_evaluer_media ON evaluer (id_media);
+
+-- 13. Trigger d'exclusivite (X) de l'heritage MEDIA
 CREATE OR REPLACE FUNCTION fn_verifier_exclusivite_media()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -429,7 +508,6 @@ AS $$
 DECLARE
     v_conflit BOOLEAN := FALSE;
 BEGIN
-    -- Verrouille la ligne mere pour eviter les insertions concurrentes sur le meme id_media
     PERFORM 1 FROM media WHERE id_media = NEW.id_media FOR UPDATE;
 
     IF TG_TABLE_NAME <> 'image' AND EXISTS (SELECT 1 FROM image WHERE id_media = NEW.id_media) THEN
@@ -468,7 +546,7 @@ CREATE TRIGGER trg_document_exclusivite
     BEFORE INSERT OR UPDATE OF id_media ON document
     FOR EACH ROW EXECUTE FUNCTION fn_verifier_exclusivite_media();
 
--- 10. Constraint triggers de totalite (T) verifies au COMMIT (RG3)
+-- 14. Constraint triggers de totalite (T) verifies au COMMIT (RG3)
 CREATE OR REPLACE FUNCTION fn_verifier_totalite_media_id(p_id_media INTEGER)
 RETURNS VOID
 LANGUAGE plpgsql
@@ -476,7 +554,6 @@ AS $$
 DECLARE
     v_nb_sous_types INTEGER;
 BEGIN
-    -- Ignore si la ligne mere a ete supprimee (ex. DELETE CASCADE)
     IF NOT EXISTS (SELECT 1 FROM media WHERE id_media = p_id_media) THEN
         RETURN;
     END IF;
@@ -541,16 +618,47 @@ CREATE CONSTRAINT TRIGGER ctrg_document_totalite
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW EXECUTE FUNCTION fn_trg_totalite_media();
 
+-- 15. Trigger anti-auto-partage (RG14 : un proprietaire ne se partage pas son propre media)
+CREATE OR REPLACE FUNCTION fn_verifier_partage_non_proprietaire()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_proprietaire INTEGER;
+BEGIN
+    SELECT id_user INTO v_proprietaire
+    FROM media
+    WHERE id_media = NEW.id_media;
+
+    IF v_proprietaire IS NOT NULL AND v_proprietaire = NEW.id_user THEN
+        RAISE EXCEPTION 'Violation RG14 : auto-partage interdit pour id_user=% et id_media=%',
+            NEW.id_user, NEW.id_media
+            USING ERRCODE = '23514';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_partager_non_proprietaire
+    BEFORE INSERT OR UPDATE OF id_user, id_media ON partager
+    FOR EACH ROW EXECUTE FUNCTION fn_verifier_partage_non_proprietaire();
+
 COMMIT;
 ```
 
-### 5.2 Requêtes paramétrées critiques (référence DAO)
+### 5.2 Condition SQL standard et requêtes critiques
 
-**Lecture dynamique d'une playlist (`RG6`, `RG7`, `RG9`, `RG11`)** :
+**Prédicat SQL standard de visibilité d'un média actif (`RG9`, `RG11`, `RG14`, `RG18`)** :
+Toute requête de lecture active (`media`, `search`, `playlist`, `favorites`, `history`, `reviews`, `stats`) applique obligatoirement cette clause (avec `?1 = currentUser.idUser`, `?2 = currentUser.roleUser.name()`, `?3 = currentUser.idUser`) :
 ```sql
-SELECT m.id_media, m.titre_media, m.desc_media, m.chemin_media, m.format_media,
-       m.taille_media, m.date_ajout, m.visibilite_media, m.id_user, m.id_cat,
-       c.position,
+m.date_suppression IS NULL AND (m.visibilite_media = 'PUBLIC' OR m.id_user = ? OR ? = 'ADMIN' OR EXISTS (SELECT 1 FROM partager pa WHERE pa.id_media = m.id_media AND pa.id_user = ?))
+```
+
+**Lecture dynamique d'une playlist (`RG6`, `RG7`, `RG9`, `RG11`, `RG14`, `RG18`)** :
+```sql
+SELECT m.id_media, m.titre_media, m.format_media, m.taille_media, m.date_ajout,
+       m.visibilite_media, m.id_user, m.id_cat, c.position,
        i.largeur_img, i.hauteur_img,
        v.duree_video, v.resolution_video,
        a.duree_audio, a.artiste_audio,
@@ -564,184 +672,170 @@ LEFT JOIN audio a    ON a.id_media = m.id_media
 LEFT JOIN document d ON d.id_media = m.id_media
 WHERE c.id_playlist = ?
   AND p.id_user = ?
-  AND (m.visibilite_media = 'PUBLIC' OR m.id_user = ? OR ? = 'ADMIN')
+  AND m.date_suppression IS NULL AND (m.visibilite_media = 'PUBLIC' OR m.id_user = ? OR ? = 'ADMIN' OR EXISTS (SELECT 1 FROM partager pa WHERE pa.id_media = m.id_media AND pa.id_user = ?))
 ORDER BY c.position ASC;
 ```
 
-**Calcul de la prochaine position à l'ajout dans une playlist (`RG7`, `RG11`)** :
-Le `MAX(position)` est calculé sur toutes les lignes de `contenir` pour cette playlist, y compris les médias temporairement masqués, afin d'éviter toute collision avec la contrainte `uq_contenir_playlist_position`.
+**Upsert atomique de consultation (`F11`, `RG16`)** :
 ```sql
-SELECT COALESCE(MAX(position), 0) + 1 AS prochaine_position
-FROM contenir
-WHERE id_playlist = ?;
+INSERT INTO consulter (id_user, id_media, date_consult, nb_consult)
+VALUES (?, ?, CURRENT_TIMESTAMP, 1)
+ON CONFLICT (id_user, id_media)
+DO UPDATE SET
+    date_consult = CURRENT_TIMESTAMP,
+    nb_consult = consulter.nb_consult + 1;
 ```
 
-**Recherche multicritère sécurisée (`F7`, `RG9`)** :
-Chaque condition optionnelle est ajoutée par `SearchDAO` avec un marqueur `?` dans `PreparedStatement` ; le filtre de type est issu d'une énumération Java fermée (`IMAGE`, `VIDEO`, `AUDIO`, `DOCUMENT`), jamais d'une chaîne saisie par l'utilisateur. La plage de dates utilise `[debut, fin_exclue)` afin d'exploiter `idx_media_date_ajout`.
+**Indicateurs `F10` filtrés sur médias actifs consultables (`RG9`, `RG14`, `RG18`)** :
+Un `MEMBRE` ne voit jamais le volume, le nombre ni le classement des médias `PRIVE` auxquels il n'a pas accès ; `ADMIN` voit l'agrégat sur tous les médias actifs.
 ```sql
-SELECT m.id_media, m.titre_media, m.format_media, m.taille_media, m.date_ajout,
-       m.visibilite_media, m.id_user, m.id_cat,
-       i.largeur_img, i.hauteur_img,
-       v.duree_video, v.resolution_video,
-       a.duree_audio, a.artiste_audio,
-       d.nb_pages
-FROM media m
-LEFT JOIN image i    ON i.id_media = m.id_media
-LEFT JOIN video v    ON v.id_media = m.id_media
-LEFT JOIN audio a    ON a.id_media = m.id_media
-LEFT JOIN document d ON d.id_media = m.id_media
-WHERE (m.visibilite_media = 'PUBLIC' OR m.id_user = ? OR ? = 'ADMIN')
-  -- Filtres optionnels ajoutes avec PreparedStatement :
-  -- AND m.titre_media ILIKE ? ESCAPE '\'
-  -- AND i.id_media IS NOT NULL  (selon enum TypeMedia)
-  -- AND m.id_cat = ?
-  -- AND EXISTS (SELECT 1 FROM etiqueter e WHERE e.id_media = m.id_media AND e.id_tag = ?)
-  -- AND m.date_ajout >= ? AND m.date_ajout < ?
-ORDER BY m.date_ajout DESC;
+SELECT c.nom_cat, COUNT(m.id_media) AS nb_medias, COALESCE(SUM(m.taille_media), 0) AS volume_octets
+FROM categorie c
+LEFT JOIN media m ON m.id_cat = c.id_cat
+  AND m.date_suppression IS NULL AND (m.visibilite_media = 'PUBLIC' OR m.id_user = ? OR ? = 'ADMIN' OR EXISTS (SELECT 1 FROM partager pa WHERE pa.id_media = m.id_media AND pa.id_user = ?))
+GROUP BY c.id_cat, c.nom_cat
+ORDER BY nb_medias DESC, c.nom_cat ASC;
 ```
 
-### 5.3 Évolution future du schéma
-En cas de révision ultérieure du schéma sur une base contenant déjà des données de test, toute migration suivra une démarche progressive : ajout d'abord compatible (`sql/02_...sql` versionné, `NOT VALID` puis `VALIDATE CONSTRAINT` si nécessaire, `SET lock_timeout = '5s';`), mise à jour du code Java, puis nettoyage éventuel.
+**Corbeille (`F13`, `RG10`, `RG18`)** :
+- Mise en corbeille : `UPDATE media SET date_suppression = CURRENT_TIMESTAMP WHERE id_media = ? AND date_suppression IS NULL AND (id_user = ? OR ? = 'ADMIN');`
+- Restauration : `UPDATE media SET date_suppression = NULL WHERE id_media = ? AND date_suppression IS NOT NULL AND (id_user = ? OR ? = 'ADMIN');`
+- Suppression définitive : `DELETE FROM media WHERE id_media = ? AND date_suppression IS NOT NULL AND (id_user = ? OR ? = 'ADMIN');` (suivie de la purge fichier post-commit).
 
 ---
 
-## 6. Architecture logicielle en couches
+## 6. Architecture Modulaire à Isolation des Pannes (`RG20`)
 
-### 6.1 Diagramme d'architecture
+### 6.1 Diagramme d'architecture (`core/` + `modules/*`)
 
 ```mermaid
 flowchart TB
-    subgraph UI["Couche view (Swing + FlatLaf)"]
+    subgraph CORE["Micro-noyau : fr.groupe12.mediamanager.core"]
         MF["MainFrame (CardLayout / onglets)"]
-        V1["LoginView / RegisterView / ProfileView (F1)"]
-        V2["AdminUsersView (F2)"]
-        V3["MediaListView / MediaFormDialog / MediaDetailPanel (F3, F5)"]
-        V4["CategoriesView (F4)"]
-        V5["PlaylistsView (F6)"]
-        V6["SearchView (F7)"]
+        SMP["SafeModulePanel (Error Boundary Swing)"]
+        REG["ModuleRegistry + FeatureModule"]
+        FF["FeatureFlags (app.properties)"]
+        BUS["AppEventBus (try/catch par abonne)"]
+        DB["core.db (DatabaseConnection)"]
+        SEC["core.security (PasswordUtil, SessionContext)"]
+        STG["core.storage (StorageManager)"]
+        MOD["core.model + core.contract (MediaWritePort)"]
     end
 
-    subgraph CTRL["Couche controller"]
-        C1["AuthController / UserController"]
-        C2["MediaController / TagController"]
-        C3["CategoryController / SearchController"]
-        C4["PlaylistController"]
+    subgraph LOTA["Lot A"]
+        MA["modules.auth (F1)"]
+        MB["modules.adminusers (F2)"]
+        MC["modules.sharing (F9)"]
     end
 
-    subgraph SVC["Couche service (Regles metier & transactions JDBC)"]
-        S1["AuthService / UtilisateurService"]
-        S2["MediaService / TagService"]
-        S3["CategorieService / SearchService"]
-        S4["PlaylistService"]
+    subgraph LOTB["Lot B"]
+        MD["modules.media (F3)"]
+        ME["modules.smartimport (F14, PDFBox)"]
+        MF3["modules.trash (F13)"]
     end
 
-    subgraph DAO["Couche dao (PreparedStatement JDBC uniquement)"]
-        D1["UtilisateurDAO"]
-        D2["MediaDAO / TagDAO"]
-        D3["CategorieDAO / SearchDAO"]
-        D4["PlaylistDAO"]
+    subgraph LOTC["Lot C"]
+        MG["modules.categories (F4)"]
+        MH["modules.tags (F5)"]
+        MI["modules.reviews (F12)"]
+        MJ["modules.stats (F10)"]
     end
 
-    subgraph UTIL["Couche util & model"]
-        MOD["model (POJO : Utilisateur, Media + 4 sous-classes, Categorie, Tag, Playlist)"]
-        DBC["DatabaseConnection (db.properties)"]
-        PWD["PasswordUtil (jBCrypt)"]
-        STG["StorageManager (./storage/)"]
-        SES["SessionContext"]
+    subgraph LOTD["Lot D"]
+        MK["modules.playlist (F6)"]
+        ML["modules.favorites (F8)"]
+        MM["modules.history (F11)"]
+        MN["modules.search (F7)"]
     end
 
-    PG[("PostgreSQL 14+ (11 tables, Triggers XT)")]
+    PG[("PostgreSQL 14+ (15 tables, Triggers XT)")]
     FS[("Stockage local (./storage/type/)")]
 
-    MF --> V1 & V2 & V3 & V4 & V5 & V6
-    UI --> CTRL
-    CTRL --> SVC
-    CTRL --> SES
-    SVC --> DAO
-    SVC --> PWD
-    SVC --> STG
-    SVC --> SES
-    DAO --> DBC
-    DAO --> PG
+    FF --> REG
+    REG --> MF
+    MF --> SMP
+    SMP --> LOTA & LOTB & LOTC & LOTD
+    LOTA & LOTB & LOTC & LOTD --> BUS
+    LOTA & LOTB & LOTC & LOTD --> DB
+    LOTA & LOTB & LOTC & LOTD --> SEC
+    LOTA & LOTB & LOTC & LOTD --> MOD
+    LOTB --> STG
+    DB --> PG
     STG --> FS
-    UI -.-> MOD
-    CTRL -.-> MOD
-    SVC -.-> MOD
-    DAO -.-> MOD
 ```
 
-### 6.2 Responsabilités strictes des packages
-Le package racine est `fr.groupe12.mediamanager`. Les dépendances vont strictement de haut en bas (`view -> controller -> service -> dao -> PostgreSQL`). Aucune requête SQL n'apparaît dans `view` ni dans `controller`, et aucun composant Swing (`JOptionPane`, `JPanel`, `JFileChooser`) n'apparaît dans `service` ou `dao`.
+### 6.2 Composants du micro-noyau `core`
+1. **`core.db.DatabaseConnection`** : charge `db.properties` (ou variables d'environnement `DB_URL`, `DB_USER`, `DB_PASSWORD`, prioritaires) et fournit `getConnection()`.
+2. **`core.security.PasswordUtil` & `SessionContext`** : hachage/vérification `jBCrypt` (coût `12`) et état mémoire de l'utilisateur connecté (`getCurrentUser()`, `isAdmin()`, `clear()`).
+3. **`core.storage.StorageManager`** : gestion portable `./storage/<type>/<uuid>_<nom>`, confinement anti-Path Traversal, liste blanche d'extensions, aperçu `ImageIO`, ouverture `Desktop.getDesktop().open`, suppression post-commit.
+4. **`core.model`** : POJO partagés (`RoleUser`, `VisibiliteMedia`, `TypeMedia`, `Utilisateur`, `Media` abstraite, `ImageMedia`, `VideoMedia`, `AudioMedia`, `DocumentMedia`, `Categorie`, `Tag`, `Playlist`, `Partage`, `Favori`, `Consultation`, `Evaluation`, `PlaylistItem`, `SearchCriteria`, `MediaDraft`).
+5. **`core.contract.MediaWritePort`** : contrat étroit implémenté et enregistré par `modules.media` au démarrage pour permettre à `modules.smartimport` (`F14`) de créer un média sans importer `modules.media` ni dupliquer la transaction SQL `media + sous-type`.
+6. **`core.exception`** : `BusinessException`, `UnauthorizedException`, `ValidationException` partagées.
+7. **`core.module.FeatureModule`, `ModuleRegistry`, `FeatureFlags`** :
+   - Contrat d'enregistrement :
+     ```java
+     public interface FeatureModule {
+         String getId();
+         String getTitle();
+         boolean isRequired();
+         boolean isAccessibleBy(RoleUser role);
+         JPanel createPanel();
+     }
+     ```
+   - `FeatureFlags` lit `./app.properties` (défaut `true` si clé absente). Un module dont `isRequired() == true` (`auth`, `media`) reste toujours actif même si le fichier indique `false`.
+   - `ModuleRegistry` instancie uniquement les modules activés et accessibles au rôle courant.
+8. **`core.ui.MainFrame` & `SafeModulePanel`** :
+   - Chaque onglet est encapsulé dans un **`SafeModulePanel`** (*Error Boundary Swing*).
+   - `SafeModulePanel` capture toute `RuntimeException` (et `Throwable` non critique) survenue lors de `createPanel()` ou dans une tâche `SwingWorker` exécutée via un helper dédié `runAsync(...)`.
+   - En cas d'échec, le panneau fautif journalise l'erreur et affiche localement un écran de repli sobre avec le message utilisateur et un bouton **« Réinitialiser le module »** (qui reconstruit uniquement ce panneau via `module.createPanel()`). `MainFrame` et tous les autres onglets restent 100 % utilisables.
+9. **`core.event.AppEventBus`** :
+   - Bus publication/abonnement interne synchrone léger en mémoire (sans framework externe).
+   - Chaque appel à un abonné est enveloppé dans un bloc `try { listener.accept(event); } catch (Exception ex) { logWarning(...); }` afin qu'une panne dans `history` (`F11`) ou `stats` (`F10`) ne fasse jamais échouer une opération dans `media` (`F3`).
+   - Événements principaux : `MediaCreatedEvent`, `MediaUpdatedEvent`, `MediaOpenedEvent`, `MediaSelectedEvent`, `MediaTrashedEvent`, `MediaRestoredEvent`, `MediaDeletedEvent`, `ReviewChangedEvent`, `SessionChangedEvent`.
 
-| Package | Rôle | Interdits explicites |
-|---|---|---|
-| `view` | Écrans `JPanel` / `JDialog` modulaires montés dans `MainFrame`, écouteurs d'événements simples, affichage des états (chargement, vide, erreur). | SQL, accès disque direct, règles d'autorisation métier (`ADMIN`/`MEMBRE` côté UI = ergonomie seule, jamais sécurité). |
-| `controller` | Traduction des actions utilisateur en appels `service` (via `SwingWorker` pour les opérations longues), mise à jour des vues sur l'EDT, gestion des rafraîchissements. | Concaténation SQL, `Connection` JDBC, appel direct aux `DAO`. |
-| `service` | Règles métier (`RG1` à `RG13`), contrôles de rôle/propriété, transactions JDBC (`autoCommit = false`), coordination `StorageManager`/DB, exceptions métier (`BusinessException`, `UnauthorizedException`, `ValidationException`). | Composants Swing (`javax.swing.*`). |
-| `dao` | Requêtes SQL paramétrées (`PreparedStatement` dans `try-with-resources`), mapping `ResultSet` <-> `model`. Méthodes acceptant une `Connection` fournie par `service` pour les transactions multi-tables. | Concaténation de valeurs utilisateur dans le SQL, logique métier, accès fichier. |
-| `model` | POJO métier purs (hiérarchie `Media`, énumérations `RoleUser`, `VisibiliteMedia`, `TypeMedia`, DTO internes `PlaylistItem` et `SearchCriteria`). | Dépendances JDBC ou Swing. |
-| `util` | Infrastructure transverse : `DatabaseConnection`, `PasswordUtil` (jBCrypt coût 12), `StorageManager`, `SessionContext`. | Logique spécifique à un module `F1..F7`. |
+### 6.3 Règle stricte d'indépendance des modules
+- Chaque package `fr.groupe12.mediamanager.modules.<nom>` contient ses propres sous-packages `dao`, `service`, `controller`, `view`.
+- **Interdiction absolue** d'un import `fr.groupe12.mediamanager.modules.<X> -> fr.groupe12.mediamanager.modules.<Y>` (`X != Y`).
+- Cette frontière est vérifiée automatiquement par un test JUnit de conformité architecturale (scan des fichiers `.java` sous `src/main/java/.../modules/`, zéro dépendance externe requise).
 
-### 6.3 Hiérarchie objet POJO (`model`)
-La spécialisation Merise `MEDIA` -> (`IMAGE`, `VIDEO`, `AUDIO`, `DOCUMENT`) est reflétée directement en POO :
-- `public abstract class Media` (champs communs de `MEDIA` + `idUser`, `idCat`, méthode abstraite `getTypeMedia()`).
-- `public final class ImageMedia extends Media` (`largeurImg`, `hauteurImg`).
-- `public final class VideoMedia extends Media` (`dureeVideo`, `resolutionVideo`).
-- `public final class AudioMedia extends Media` (`dureeAudio`, `artisteAudio`).
-- `public final class DocumentMedia extends Media` (`nbPages`).
-- Énumérations fermées : `RoleUser { ADMIN, MEMBRE }`, `VisibiliteMedia { PUBLIC, PRIVE }`, `TypeMedia { IMAGE, VIDEO, AUDIO, DOCUMENT }`.
-- DTO utilitaires (non persistés en tant que tables supplémentaires) : `PlaylistItem` (`Media media`, `int position`), `SearchCriteria` (`String titre`, `TypeMedia type`, `Integer idCat`, `Integer idTag`, `LocalDate dateDebut`, `LocalDate dateFin`).
-
-### 6.4 Séquence transactionnelle : ajout d'un média (`F3`, `RG2`, `RG3`, `RG4`, `RG9`)
+### 6.4 Séquence : ouverture d'un média avec isolation d'une panne dans `history` (`F3`, `F11`, `RG16`, `RG20`)
 
 ```mermaid
 sequenceDiagram
     actor U as Utilisateur
-    participant V as MediaFormDialog (view)
-    participant C as MediaController
-    participant S as MediaService
-    participant SM as StorageManager
+    participant M as modules.media
+    participant STG as core.storage
+    participant BUS as core.event.AppEventBus
+    participant H as modules.history (F11)
     participant DB as PostgreSQL
 
-    U->>V: Valide formulaire + fichier choisi (JFileChooser)
-    V->>C: ajouterMedia(donnees, fichier)
-    C->>S: execute en arriere-plan (SwingWorker)
-    S->>S: Valide metadonnees, extension, taille max, categorie, visibilite (defaut PRIVE)
-    S->>SM: copyToStorage(type, fichier) -> cheminRelatif
-    S->>DB: setAutoCommit(false)
-    S->>DB: INSERT INTO media (...) RETURNING id_media
-    S->>DB: INSERT INTO image|video|audio|document (id_media, ...)
-    Note over DB: Trigger BEFORE verifie exclusivite (X)
-    alt Succes transaction
-        S->>DB: COMMIT
-        Note over DB: Constraint trigger verifie totalite (T) = 1
-        S-->>C: Media cree
-        C-->>V: Rafraichit la liste (EDT) + notification succes
-    else Erreur SQL ou IO (ex. violation XT, FK, disque)
-        S->>DB: ROLLBACK
-        S->>SM: deleteQuietly(cheminRelatif)
-        S-->>C: BusinessException / ValidationException
-        C-->>V: Affiche message clair sans stacktrace SQL
+    U->>M: Clique "Ouvrir" sur un media actif consultable
+    M->>DB: Verifie predicat visibilite active (RG9, RG14, RG18)
+    M->>STG: openOrPreview(chemin_media)
+    M->>BUS: publish(MediaOpenedEvent(idUser, idMedia))
+    BUS->>H: onMediaOpened(event) [enveloppe try/catch]
+    H->>DB: INSERT ... ON CONFLICT DO UPDATE (consulter)
+    alt Panne SQL ou RuntimeException dans history
+        H--xBUS: Exception capturee et journalisee
+        BUS-->>M: Retour normal sans propagation
+    else Succes
+        H-->>BUS: Historique mis a jour (nb_consult + 1)
     end
+    M-->>U: Media affiche / ouvert sans interruption
 ```
 
-### 6.5 Exécution Swing (EDT) et traduction des erreurs PostgreSQL
-- Toute opération JDBC, hachage BCrypt ou lecture/copie disque s'exécute dans un `SwingWorker` hors de l'Event Dispatch Thread (EDT) ; la mise à jour des composants Swing se fait dans `done()` sur l'EDT.
-- Les exceptions `SQLException` ne sont jamais affichées brutes à l'utilisateur. La couche `service` journalise le détail technique (sans mot de passe ni chemin absolu sensible) et traduit les codes `SQLSTATE` :
-
-| `SQLSTATE` PostgreSQL | Signification | Traduction `service` |
-|---|---|---|
-| `23505` | `unique_violation` (`email_user`, `nom_cat`, `libelle_tag`, `(id_playlist, id_media)`, `(id_playlist, position)`) | `ValidationException` avec message ciblé selon la contrainte. |
-| `23503` | `foreign_key_violation` (`RG12` suppression catégorie non vide, `id_cat`/`id_user` inexistant) | `BusinessException` ("Catégorie non vide" ou "Référence introuvable"). |
-| `23514` | `check_violation` (triggers XT `RG3`, format rôle/visibilité, valeurs `<= 0`) | `ValidationException` ("Données invalides ou type média incohérent"). |
-| `08001` / `08006` | Échec ou perte de connexion PostgreSQL | `BusinessException` ("Base de données indisponible, vérifiez la connexion locale."). |
+### 6.5 Exécution EDT et traduction `SQLSTATE`
+Toutes les opérations JDBC, hachage BCrypt, lectures PDFBox/ImageIO et copies disque s'exécutent hors de l'EDT via `SafeModulePanel.runAsync(...)` (`SwingWorker`). Les codes `SQLSTATE` sont traduits en exceptions métier sans jamais exposer de stacktrace :
+- `23505` : `ValidationException` (doublon e-mail, catégorie, tag, playlist/média, position, partage, favori, évaluation).
+- `23503` : `BusinessException` (`RG12` catégorie non vide incluant corbeille, ou référence absente).
+- `23514` : `ValidationException` (triggers XT `RG3`, auto-partage `RG14`, note hors 1..5 `RG17`, `nb_consult <= 0`, taille `<= 0`).
+- `08001` / `08006` : `BusinessException` (base PostgreSQL indisponible).
 
 ---
 
 ## 7. Arborescence Maven cible et configuration locale
 
-### 7.1 Arborescence cible du dépôt
-Chaque écran (`view`) possède sa propre classe dans un sous-fichier dédié pour que les 4 membres travaillent sur `F1..F7` avec un minimum de conflits sur `MainFrame`.
+### 7.1 Arborescence cible (`core/` + `modules/*`)
 
 ```text
 projet_java_G12/
@@ -749,89 +843,57 @@ projet_java_G12/
 ├── README.md
 ├── CONTRIBUTING.md
 ├── .gitignore
+├── app.properties.example         (drapeaux FeatureFlags sans secret)
 ├── docs/
+│   ├── ENONCE_MCD_DICTIONNAIRE.md
 │   └── CDC.md
 ├── sql/
 │   ├── 01_schema.sql
-│   └── 02_seed_dev.sql              (donnees de demonstration sans secret reel)
+│   └── 02_seed_dev.sql
 ├── storage/
-│   └── .gitkeep                     (image/, video/, audio/, document/ ignores par Git)
+│   └── .gitkeep
 └── src/
     ├── main/
     │   ├── java/fr/groupe12/mediamanager/
-    │   │   ├── App.java             (point d'entree : init FlatLaf + MainFrame)
-    │   │   ├── model/
-    │   │   │   ├── RoleUser.java
-    │   │   │   ├── VisibiliteMedia.java
-    │   │   │   ├── TypeMedia.java
-    │   │   │   ├── Utilisateur.java
-    │   │   │   ├── Media.java
-    │   │   │   ├── ImageMedia.java
-    │   │   │   ├── VideoMedia.java
-    │   │   │   ├── AudioMedia.java
-    │   │   │   ├── DocumentMedia.java
-    │   │   │   ├── Categorie.java
-    │   │   │   ├── Tag.java
-    │   │   │   ├── Playlist.java
-    │   │   │   ├── PlaylistItem.java
-    │   │   │   └── SearchCriteria.java
-    │   │   ├── util/
-    │   │   │   ├── DatabaseConnection.java
-    │   │   │   ├── PasswordUtil.java
-    │   │   │   ├── StorageManager.java
-    │   │   │   └── SessionContext.java
-    │   │   ├── dao/
-    │   │   │   ├── UtilisateurDAO.java
-    │   │   │   ├── MediaDAO.java
-    │   │   │   ├── CategorieDAO.java
-    │   │   │   ├── TagDAO.java
-    │   │   │   ├── PlaylistDAO.java
-    │   │   │   └── SearchDAO.java
-    │   │   ├── service/
-    │   │   │   ├── BusinessException.java
-    │   │   │   ├── UnauthorizedException.java
-    │   │   │   ├── ValidationException.java
-    │   │   │   ├── AuthService.java
-    │   │   │   ├── UtilisateurService.java
-    │   │   │   ├── MediaService.java
-    │   │   │   ├── CategorieService.java
-    │   │   │   ├── TagService.java
-    │   │   │   ├── PlaylistService.java
-    │   │   │   └── SearchService.java
-    │   │   ├── controller/
-    │   │   │   ├── AuthController.java
-    │   │   │   ├── UserController.java
-    │   │   │   ├── MediaController.java
-    │   │   │   ├── CategoryController.java
-    │   │   │   ├── TagController.java
-    │   │   │   ├── PlaylistController.java
-    │   │   │   └── SearchController.java
-    │   │   └── view/
-    │   │       ├── MainFrame.java
-    │   │       ├── LoginView.java
-    │   │       ├── RegisterView.java
-    │   │       ├── ProfileView.java
-    │   │       ├── AdminUsersView.java
-    │   │       ├── MediaListView.java
-    │   │       ├── MediaFormDialog.java
-    │   │       ├── MediaDetailPanel.java
-    │   │       ├── CategoriesView.java
-    │   │       ├── PlaylistsView.java
-    │   │       └── SearchView.java
+    │   │   ├── App.java
+    │   │   ├── core/
+    │   │   │   ├── contract/      (MediaWritePort)
+    │   │   │   ├── db/            (DatabaseConnection)
+    │   │   │   ├── event/         (AppEventBus, *Event)
+    │   │   │   ├── exception/     (BusinessException, UnauthorizedException, ValidationException)
+    │   │   │   ├── model/         (POJO domaine, enums, DTO)
+    │   │   │   ├── module/        (FeatureModule, ModuleRegistry, FeatureFlags)
+    │   │   │   ├── security/      (PasswordUtil, SessionContext)
+    │   │   │   ├── storage/       (StorageManager)
+    │   │   │   └── ui/            (MainFrame, SafeModulePanel)
+    │   │   └── modules/
+    │   │       ├── auth/          (Lot A, F1 : dao, service, controller, view)
+    │   │       ├── adminusers/    (Lot A, F2 : dao, service, controller, view)
+    │   │       ├── sharing/       (Lot A, F9 : dao, service, controller, view)
+    │   │       ├── media/         (Lot B, F3 : dao, service, controller, view)
+    │   │       ├── smartimport/   (Lot B, F14 : extractor, service, controller, view)
+    │   │       ├── trash/         (Lot B, F13 : dao, service, controller, view)
+    │   │       ├── categories/    (Lot C, F4 : dao, service, controller, view)
+    │   │       ├── tags/          (Lot C, F5 : dao, service, controller, view)
+    │   │       ├── reviews/       (Lot C, F12 : dao, service, controller, view)
+    │   │       ├── stats/         (Lot C, F10 : dao, service, controller, view)
+    │   │       ├── playlist/      (Lot D, F6 : dao, service, controller, view)
+    │   │       ├── favorites/     (Lot D, F8 : dao, service, controller, view)
+    │   │       ├── history/       (Lot D, F11 : dao, service, controller, view)
+    │   │       └── search/        (Lot D, F7 : dao, service, controller, view)
     │   └── resources/
     │       └── db.properties.example
     └── test/
         └── java/fr/groupe12/mediamanager/
-            ├── util/
-            ├── service/
-            └── dao/
+            ├── architecture/      (test isolation inter-modules)
+            ├── core/
+            └── modules/
 ```
 
-### 7.2 Configuration locale sans secret (`db.properties.example`)
-`.gitignore` exclut déjà `db.properties`, `.env`, `storage/`, `uploads/` et `medias/`. Chaque développeur copie `src/main/resources/db.properties.example` vers `./db.properties` (ou renseigne les variables d'environnement `DB_URL`, `DB_USER`, `DB_PASSWORD`, prioritaires sur le fichier) :
+### 7.2 Fichiers de configuration (`db.properties.example` et `app.properties.example`)
 
+`src/main/resources/db.properties.example` (copié en `./db.properties` ignoré par Git) :
 ```properties
-# Copier en ./db.properties (ne jamais commiter db.properties)
 db.url=jdbc:postgresql://localhost:5432/projet_java_g12
 db.user=postgres
 db.password=CHANGE_ME
@@ -839,13 +901,24 @@ storage.root=./storage
 storage.maxFileSizeBytes=524288000
 ```
 
-Le premier compte `ADMIN` est créé via un script ou une commande CLI locale documentée (hors code de production avec mot de passe saisi à l'exécution), jamais par un mot de passe administrateur codé en dur dans Git.
+`app.properties.example` (activation/désactivation des modules optionnels sans recompilation) :
+```properties
+# Les modules obligatoires (auth, media) restent toujours actifs
+module.adminusers.enabled=true
+module.sharing.enabled=true
+module.smartimport.enabled=true
+module.trash.enabled=true
+module.categories.enabled=true
+module.tags.enabled=true
+module.reviews.enabled=true
+module.stats.enabled=true
+module.playlist.enabled=true
+module.favorites.enabled=true
+module.history.enabled=true
+module.search.enabled=true
+```
 
-### 7.3 Extraits clés du `pom.xml` cible
-- Version Java cible : **JDK 17** (compatible JDK 17 et JDK 21).
-- Encodage source et exécution : `UTF-8`.
-- Plugin `maven-surefire-plugin` >= `3.0.0` (ex. `3.5.2`), indispensable avec **JUnit 6.x**.
-
+### 7.3 Dépendances Maven (`pom.xml` cible, JDK 17+)
 ```xml
 <properties>
     <maven.compiler.release>17</maven.compiler.release>
@@ -869,6 +942,11 @@ Le premier compte `ADMIN` est créé via un script ou une commande CLI locale do
         <version>0.4</version>
     </dependency>
     <dependency>
+        <groupId>org.apache.pdfbox</groupId>
+        <artifactId>pdfbox</artifactId>
+        <version>3.0.7</version>
+    </dependency>
+    <dependency>
         <groupId>org.junit.jupiter</groupId>
         <artifactId>junit-jupiter</artifactId>
         <version>6.1.3</version>
@@ -876,173 +954,91 @@ Le premier compte `ADMIN` est créé via un script ou une commande CLI locale do
     </dependency>
 </dependencies>
 ```
+Note : `maven-surefire-plugin >= 3.0.0` (recommandé `3.5.2`) est requis pour JUnit Jupiter 6.x.
 
 ---
 
-## 8. Gestion physique des fichiers multimédias
+## 8. Gestion physique des fichiers et import assisté (`F14`)
 
-### 8.1 Emplacement et nommage portable
-- Racine configurable (`storage.root`, par défaut `./storage`).
-- Sous-dossiers créés automatiquement par `StorageManager` : `image/`, `video/`, `audio/`, `document/`.
-- Format de stockage : `./storage/<type>/<uuid>_<nom_assaini>` (exemple : `./storage/image/9c1b8e20-4a1f-4d30-b8e2-71c0a214d9f1_photo_vacances.png`).
-- `chemin_media` stocke uniquement ce **chemin relatif normalisé** (séparateur `/`), jamais un chemin absolu (`C:\Users\...` ou `/home/...`), afin de garantir la portabilité entre Windows, macOS et Linux.
-
-### 8.2 Contrôles d'import et assainissement (`StorageManager`)
-1. **Assainissement du nom** : suppression de tout chemin parent (`Path.getFileName()`), remplacement des caractères hors `[a-zA-Z0-9._-]` par `_`, limitation de la longueur du nom de base (ex. 80 caractères).
-2. **Confinement (anti Path Traversal)** : avant toute lecture, écriture ou suppression, résolution canonique (`storageRoot.toAbsolutePath().normalize().resolve(cheminRelatif).normalize()`) et vérification stricte `resolved.startsWith(storageRootNormalized)`. Tout chemin sortant de `./storage/` est rejeté par `SecurityException`.
-3. **Liste blanche d'extensions (`format_media`)** :
-   - `IMAGE` : `jpg`, `jpeg`, `png`, `gif`, `bmp`, `webp`
-   - `VIDEO` : `mp4`, `mkv`, `avi`, `mov`, `webm`
-   - `AUDIO` : `mp3`, `wav`, `flac`, `ogg`, `m4a`, `aac`
-   - `DOCUMENT` : `pdf`, `txt`, `md`, `odt`, `docx`, `xlsx`, `pptx`, `csv`
-4. **Taille maximale** : contrôle `taille_media > 0` et `<= storage.maxFileSizeBytes` (500 Mo par défaut) avant copie. Copie réalisée par flux (`Files.copy` depuis `InputStream` ou `Path`) pour ne pas charger le fichier entier en mémoire RAM.
-5. **Métadonnées images** : pour `IMAGE`, `largeur_img` et `hauteur_img` peuvent être lues automatiquement via `ImageIO.read(...)` (avec vérification de dimensions positives et fallback de saisie manuelle si format non supporté nativement par `ImageIO`, ex. `webp`).
-
-### 8.3 Aperçu et ouverture
-- **`IMAGE`** : prévisualisation intégrée dans `MediaDetailPanel` via `ImageIO.read(...)` et redimensionnement proportionnel (ratio conservé) exécuté dans un `SwingWorker` pour éviter tout blocage de l'EDT.
-- **`VIDEO`, `AUDIO`, `DOCUMENT`** : bouton "Ouvrir" appelant `Desktop.getDesktop().open(file)` après contrôle `RG9` (droits de consultation), `Desktop.isDesktopSupported()`, `isSupported(Desktop.Action.OPEN)`, confinement `StorageManager` et existence du fichier. Si aucune application système n'est associée ou si le fichier est manquant, affichage d'un message d'erreur explicite.
-
-### 8.4 Cohérence transactionnelle disque / base de données
-- **Échec à l'ajout (`F3`)** : si l'insertion SQL échoue ou subit un `rollback`, `MediaService` supprime immédiatement le fichier nouvellement copié (`StorageManager.deleteQuietly`).
-- **Suppression d'un média (`F3`, `RG10`)** : lecture de `chemin_media` dans la transaction, `DELETE FROM media WHERE id_media = ? AND (id_user = ? OR ? = 'ADMIN')`, `commit()`, puis suppression physique du fichier.
-- **Suppression d'un compte (`F2`, `RG13`)** : lecture préalable de tous les `chemin_media` de l'utilisateur (`FOR UPDATE`), `DELETE FROM utilisateur WHERE id_user = ?` (cascade SQL), `commit()`, puis suppression de la liste des fichiers disque (`deleteAllBestEffort`). Les éventuels fichiers verrouillés par le système d'exploitation (ex. lecteur ouvert sous Windows) produisent un avertissement journalisé sans annuler la suppression SQL déjà validée.
+- **Organisation** : `./storage/<type>/<uuid>_<nom_assaini>` (chemin relatif avec `/` stocké dans `chemin_media`).
+- **Confinement anti-Path Traversal** : normalisation absolue et contrôle `resolved.startsWith(storageRootNormalized)` avant toute opération disque.
+- **Extensions autorisées (`format_media`)** :
+  - `IMAGE` : `jpg`, `jpeg`, `png`, `gif`, `bmp`, `webp`
+  - `VIDEO` : `mp4`, `mkv`, `avi`, `mov`, `webm`
+  - `AUDIO` : `mp3`, `wav`, `flac`, `ogg`, `m4a`, `aac`
+  - `DOCUMENT` : `pdf`, `txt`, `md`, `odt`, `docx`, `xlsx`, `pptx`, `csv`
+- **Taille max** : `500 Mo` par défaut (`storage.maxFileSizeBytes`), copie par flux (`Files.copy`).
+- **Aperçu et ouverture** : redimensionnement proportionnel Swing via `ImageIO` pour `IMAGE` (hors EDT), `Desktop.getDesktop().open(file)` pour `VIDEO`, `AUDIO`, `DOCUMENT`.
+- **Import assisté (`F14`, `RG19`)** :
+  - Zone glisser-déposer (`TransferHandler`) et bouton sélecteur `JFileChooser`.
+  - Pré-remplissage éditable : titre initial (nom du fichier sans extension), extension normalisée, taille en octets, type déduit par liste blanche.
+  - Dimensions `IMAGE` via `ImageIO.read(...)` (fallback manuel si format non décodé nativement, ex. `webp`).
+  - Nombre de pages `PDF` via `org.apache.pdfbox.Loader.loadPDF(file)` dans `try-with-resources` et `try/catch` isolé (fallback manuel avec message non bloquant si PDF chiffré, corrompu ou trop volumineux).
+  - Enregistrement via `core.contract.MediaWritePort` (transaction `media` + sous-type + nettoyage fichier si rollback).
+- **Cohérence corbeille / disque (`F13`, `RG18`, `RG13`)** :
+  - Mise en corbeille : **le fichier physique est conservé** pour permettre la restauration immédiate.
+  - Suppression définitive depuis la corbeille ou suppression de compte (`RG13`) : `DELETE` SQL validé (`commit()`), puis suppression disque (`best-effort` journalisé si un fichier est verrouillé sous Windows).
 
 ---
 
-## 9. IHM Swing (FlatLaf), navigation modulaire et états d'écran
+## 9. IHM Swing (FlatLaf), navigation et 5 états d'écran
 
-### 9.1 Architecture de la fenêtre principale (`MainFrame`)
-- Thème initialisé dans `App.java` avant la création des composants Swing : `FlatLightLaf.setup()` (possibilité de basculer `FlatDarkLaf` dans un second temps sans impacter les vues métier).
-- Fenêtre non connectée : `CardLayout` affichant `LoginView` et `RegisterView`.
-- Fenêtre connectée : barre latérale ou barre d'onglets (`JTabbedPane` / `CardLayout`) présentant les panneaux modulaires indépendants :
-  - **Médias** (`MediaListView` + `MediaDetailPanel` + `MediaFormDialog`)
-  - **Recherche** (`SearchView`)
-  - **Playlists** (`PlaylistsView`)
-  - **Profil** (`ProfileView`)
-  - **Catégories** (`CategoriesView`, onglet affiché uniquement si `ADMIN`)
-  - **Utilisateurs** (`AdminUsersView`, onglet affiché uniquement si `ADMIN`)
-- L'affichage conditionnel des onglets `ADMIN` est uniquement une aide ergonomique ; les services métier revérifient systématiquement le rôle.
-
-### 9.2 Matrice des 5 états d'écran
-Chaque vue (`view`) implémente explicitement les 5 états suivants :
-
-| État | Comportement attendu |
-|---|---|
-| **Chargement** | Désactivation temporaire du bouton déclencheur, curseur d'attente ou barre de progression indéterminée pendant le `SwingWorker`. |
-| **Vide** | Message informatif centré dans le panneau/tableau (ex. "Aucun média ne correspond à vos filtres", "Cette playlist ne contient aucun média visible"). |
-| **Succès** | Données actualisées proprement sur l'EDT et retour visuel discret (barre de statut en bas de `MainFrame` ou dialogue de confirmation pour les suppressions). |
-| **Erreur** | Message lisible en français issu de `ValidationException` ou `BusinessException`, aucune stacktrace brute ni exception SQL affichée. |
-| **Accès refusé** | Boutons d'action désactivés si l'utilisateur n'a pas le droit et gestion propre d'`UnauthorizedException` avec redirection sûre si besoin. |
-
-### 9.3 Ergonomie et accessibilité de base
-- Libellés explicites associés aux champs (`JLabel.setLabelFor(...)`), navigation clavier (`Tab`, `Enter` pour valider les formulaires, `Esc` pour fermer les `JDialog`).
-- Confirmations modales (`JOptionPane.showConfirmDialog`) avant toute action destructive (`F2` suppression compte, `F3` suppression média, `F4` suppression catégorie, retrait d'un média d'une playlist).
-- Largeur minimale de fenêtre raisonnable (`1024x680`) avec `JScrollPane` et `JSplitPane` redimensionnables.
+- Thème : `FlatLightLaf.setup()` au démarrage (`App.java`).
+- Hors connexion : `CardLayout` sur `LoginView` / `RegisterView` (`modules.auth`).
+- Connecté : `MainFrame` charge dynamiquement les onglets depuis `ModuleRegistry`, chacun enveloppé dans `SafeModulePanel`.
+- Chaque vue gère explicitement 5 états : **Chargement**, **Vide**, **Succès**, **Erreur** (messages traduits sans stacktrace), **Accès refusé** (et en supplément l'état **Module isolé / Repli** géré par `SafeModulePanel` selon `RG20`).
 
 ---
 
 ## 10. Veille GitHub-First et audit des licences SPDX
 
-Une vérification a été exécutée le 2026-12-29 avec `github-first-scout` (`scout.mjs`) et vérification Maven Central pour chacune des quatre dépendances retenues.
+Vérification effectuée le 2026-12-29 via `scout.mjs` et Maven Central :
 
-| Dépendance Maven | Version retenue | Dépôt GitHub vérifié | Activité & étoiles | Licence SPDX | Verdict | Rôle dans le projet |
+| Dépendance Maven | Version | Dépôt GitHub | Activité & étoiles | Licence SPDX | Verdict | Rôle |
 |---|---|---|---|---|---|---|
-| `org.postgresql:postgresql` | `42.7.15` | `pgjdbc/pgjdbc` | Actif (3 j), 1 755 étoiles | `BSD-2-Clause` | `SAFE_COMMERCIAL` (OK OSS & académique) | Pilote JDBC officiel PostgreSQL (`PreparedStatement`, `TIMESTAMPTZ`, `SQLSTATE`). |
-| `com.formdev:flatlaf` | `3.8` | `JFormDesigner/FlatLaf` | Actif (0 j), 4 341 étoiles | `Apache-2.0` | `SAFE_COMMERCIAL` (OK OSS & académique) | Look and Feel moderne pour Java Swing (clair/sombre, composants nets). |
-| `org.mindrot:jbcrypt` | `0.4` | `jeremyh/jBCrypt` (miroir historique) | Ancien (2 227 j), 599 étoiles | `ISC` (déclaré sur Maven Central) | `SAFE_COMMERCIAL` sous réserve documentée | Hachage adaptatif des mots de passe (`BCrypt.hashpw` / `checkpw`). |
-| `org.junit.jupiter:junit-jupiter` | `6.1.3` (`test`) | `junit-team/junit-framework` | Actif (1 j), 7 074 étoiles | `EPL-2.0` | `CONDITIONAL_REVIEW` (OK en test / OSS) | Tests unitaires et d'intégration DAO/Service (portée `test` uniquement, JDK 17+). |
-
-**Note de transparence sur `org.mindrot:jbcrypt`** :
-- Le script `scout.mjs` signale `NOASSERTION` sur le dépôt miroir GitHub `jeremyh/jBCrypt` car le texte du fichier `LICENSE` (variante OpenBSD/ISC historique) n'est pas reconnu automatiquement par le parseur GitHub Licensee, et le dépôt miroir n'évolue plus (algorithme Blowfish/BCrypt figé et stable).
-- Sur Maven Central, l'artefact `org.mindrot:jbcrypt:0.4` est explicitement publié sous licence **ISC** (permissive).
-- Choix retenu pour L2 : conserver `org.mindrot:jbcrypt:0.4` car son API (`hashpw`, `checkpw`, `gensalt(12)`) tient en deux lignes faciles à comprendre et à expliquer en soutenance. Alternative maintenue si le groupe souhaite ultérieurement une bibliothèque plus active : `at.favre.lib:bcrypt` (Apache-2.0).
-
-**Stratégie de réutilisation** : réutilisation directe des quatre bibliothèques standard ci-dessus via Maven, aucune réimplémentation maison de la cryptographie, du pilote SQL ou du thème Swing.
+| `org.postgresql:postgresql` | `42.7.15` | `pgjdbc/pgjdbc` | Actif (3 j), 1 755 | `BSD-2-Clause` | `SAFE_COMMERCIAL` | Pilote JDBC PostgreSQL. |
+| `com.formdev:flatlaf` | `3.8` | `JFormDesigner/FlatLaf` | Actif (0 j), 4 341 | `Apache-2.0` | `SAFE_COMMERCIAL` | Look and Feel Swing moderne. |
+| `org.mindrot:jbcrypt` | `0.4` | `jeremyh/jBCrypt` | Ancien (2 227 j), 599 | `ISC` (Maven Central) | `SAFE_COMMERCIAL` sous réserve | Hachage BCrypt (`hashpw`, `checkpw`). Note : miroir GitHub remonte `NOASSERTION` via parseur Licensee ; alternative maintenue : `at.favre.lib:bcrypt` (`Apache-2.0`). |
+| `org.apache.pdfbox:pdfbox` | `3.0.7` | `apache/pdfbox` | Actif (0 j), 3 151 | `Apache-2.0` | `SAFE_COMMERCIAL` | Lecture optionnelle du nombre de pages PDF (`F14`, JDK 8+). |
+| `org.junit.jupiter:junit-jupiter` | `6.1.3` (`test`) | `junit-team/junit-framework` | Actif (1 j), 7 074 | `EPL-2.0` | `CONDITIONAL_REVIEW` | Tests unitaires/DAO/architecture (portée `test`, JDK 17+). |
 
 ---
 
 ## 11. Décisions d'architecture (ADR synthétiques)
 
-### ADR-001 : Héritage MLD en 1 table mère + 4 tables filles avec triggers XT
-- **Date** : 2026-12-29
-- **Contexte** : `MEDIA` possède 4 sous-types exclusifs (`IMAGE`, `VIDEO`, `AUDIO`, `DOCUMENT`) avec des attributs propres. Le dictionnaire de données n'inclut aucune colonne discriminante `type_media`.
-- **Options écartées** : (a) Table unique pleine de colonnes `NULL` (non fidèle au MCD et contraintes faibles) ; (b) Ajouter une colonne `type_media` hors dictionnaire.
-- **Décision** : 1 table `media` + 4 tables filles liées par PK=FK `ON DELETE CASCADE`, complétées par des triggers d'exclusivité (`BEFORE`) et des `CONSTRAINT TRIGGER DEFERRABLE INITIALLY DEFERRED` de totalité (`AFTER`).
-- **Conséquences** : Fidélité totale au dictionnaire de données et invariant `RG3` garanti par PostgreSQL. Contrepartie : l'insertion d'un média requiert une transaction JDBC atomique (`autoCommit = false`).
-
-### ADR-002 : Interface Swing moderne via FlatLaf et vues modulaires
-- **Date** : 2026-12-29
-- **Contexte** : Équipe de 4 étudiants L2 devant développer `F1..F7` en parallèle sans conflit Git, avec une interface soignée.
-- **Options écartées** : (a) Swing Metal par défaut (daté) ; (b) JavaFX (dépendances modulaires et configuration Maven/IDE plus délicates entre 4 machines hétérogènes) ; (c) Interface console (inadaptée à la prévisualisation d'images et filtres combinés).
-- **Décision** : Swing + **FlatLaf 3.8** (`Apache-2.0`), un `JPanel` indépendant par fonctionnalité monté dans `MainFrame` via `CardLayout` / onglets.
-- **Conséquences** : Démarrage `mvn` simple sans SDK JavaFX externe, conflits Git minimisés sur `view/`.
-
-### ADR-003 : Stockage des binaires sur disque relatif (`./storage/<type>/<uuid>_<nom>`)
-- **Date** : 2026-12-29
-- **Contexte** : `README.md` interdit le stockage des fichiers binaires dans PostgreSQL et `CONTRIBUTING.md` interdit de versionner les médias lourds dans Git.
-- **Options écartées** : (a) Colonnes `BYTEA` (alourdit la base et la RAM) ; (b) Stockage du chemin d'origine de l'utilisateur (liens cassés dès que l'utilisateur déplace ou supprime le fichier source).
-- **Décision** : Copie vers `./storage/<type>/<uuid>_<nom>` avec enregistrement du chemin relatif normalisé dans `chemin_media`.
-- **Conséquences** : Portabilité Windows/macOS/Linux, absence de collisions de noms grâce à l'UUID. Contrepartie : obligation de synchroniser suppression DB et suppression fichier.
-
-### ADR-004 : Contrainte `UNIQUE (id_playlist, position) DEFERRABLE INITIALLY DEFERRED`
-- **Date** : 2026-12-29
-- **Contexte** : Permettre l'inversion ou le déplacement de médias dans une playlist (`RG7`) sans erreur de doublon temporaire lors des `UPDATE`.
-- **Options écartées** : (a) Double passe passant par des positions négatives (contredit `CHECK (position >= 1)`) ; (b) Supprimer puis réinsérer toutes les lignes (risque de perte en cas d'erreur mal gérée).
-- **Décision** : Utiliser la capacité native PostgreSQL `DEFERRABLE INITIALLY DEFERRED` vérifiée au `COMMIT`.
-- **Conséquences** : Code `PlaylistService` simple et lisible, intégrité stricte assurée au `COMMIT`.
-
-### ADR-005 : Gestion JDBC directe sans pool de connexions tiers
-- **Date** : 2026-12-29
-- **Contexte** : Application de bureau mono-utilisateur par instance connectée à un PostgreSQL local, en contexte L2 Java Avancé.
-- **Options écartées** : HikariCP ou JPA/Hibernate (masquent le SQL/JDBC évalué en L2 et complexifient le code à expliquer en soutenance).
-- **Décision** : `DatabaseConnection` encapsulant `DriverManager.getConnection(...)` avec `PreparedStatement` et `try-with-resources` systématiques.
-- **Conséquences** : Zéro dépendance supplémentaire, contrôle pédagogique complet sur les transactions et requêtes SQL.
+- **ADR-001 (Héritage 1+4 + triggers XT)** : fidélité stricte au MCD sans colonne `type_media` hors dictionnaire, intégrité `RG3` assurée par triggers `BEFORE` (exclusivité + `FOR UPDATE`) et `CONSTRAINT TRIGGER DEFERRABLE` (totalité).
+- **ADR-002 (Architecture Modulaire `core/` + `modules/*`, `RG20`)** : micro-noyau minimal, `FeatureModule`, `FeatureFlags`, `SafeModulePanel` et `AppEventBus` pour confiner les erreurs et découpler le travail parallèle des 4 lots A, B, C, D sans dépendre d'OSGi ou Spring.
+- **ADR-003 (Port étroit `MediaWritePort` dans `core.contract`)** : permet à `modules.smartimport` (`F14`) de créer un média sans dupliquer la transaction SQL ni créer de dépendance directe vers `modules.media`.
+- **ADR-004 (Corbeille par `date_suppression` logique)** : préserve l'intégralité des associations (tags, playlists, favoris, partages, évaluations, historique) lors d'une restauration (`RG18`), et garantit `RG12` automatiquement sur la clé étrangère `media.id_cat`.
+- **ADR-005 (PDFBox 3.0.7 tolérant aux pannes pour `F14`)** : réutilisation d'une bibliothèque mature `Apache-2.0` plutôt qu'un parseur PDF maison fragile, encapsulée avec repli sur saisie manuelle (`RG19`).
 
 ---
 
-## 12. Sécurité (STRIDE / OWASP / JDBC) et matrice des risques
+## 12. Sécurité (`STRIDE` / OWASP / JDBC) et exigences non fonctionnelles
 
-### 12.1 Analyse des menaces et contre-mesures
+| Menace | Gravité | Contre-mesure exigée |
+|---|---|---|
+| Injection SQL | Critique | 100 % `PreparedStatement`, `enum` fermée pour `type`/`ORDER BY`, échappement des jokers `ILIKE`. |
+| Mots de passe / Auth | Critique | `jBCrypt` coût 12, aucune journalisation de secret, rôle forcé à `MEMBRE` à l'inscription (`F1`). |
+| IDOR et fuite de médias privés/corbeille | Critique | Prédicat SQL canonique `date_suppression IS NULL AND (PUBLIC OR proprietaire OR ADMIN OR partage)` sur `media`, `search`, `playlist`, `favorites`, `history`, `reviews` **et `stats` (`F10`)**. `p.id_user = ?` sur playlists (`RG6`), `c.id_user = ?` sur historique (`RG16`). |
+| Élévation de privilèges | Critique | Contrôles `requireAdmin()` côté `service` sur `F2`, `F4`, modération `F12`. Auto-partage interdit par trigger + service (`RG14`). |
+| Path Traversal & PDF piégé | Élevée | Assainissement + `resolved.startsWith(storageRootNormalized)`, liste blanche d'extensions, PDFBox isolé dans `try/catch` avec taille max (500 Mo configurable, pas d'allocation mémoire non bornée). |
+| Fuite de secrets / erreurs internes | Élevée | `db.properties`, `app.properties` local et `storage/` ignorés par Git ; traduction `SQLSTATE` propre. |
+| Suppression dernier `ADMIN` | Moyenne | Comptage transactionnel avant suppression/rétrogradation dans `modules.adminusers`. |
+| Propagation de panne inter-modules | Moyenne | `SafeModulePanel` (sync + `SwingWorker`), `AppEventBus` (`try/catch` par abonné), `FeatureFlags`, test JUnit vérifiant zéro import `modules.X -> modules.Y`. |
+| Concurrence XT, `position`, `consulter` | Moyenne | `FOR UPDATE` dans trigger XT, `UNIQUE DEFERRABLE` sur `contenir.position`, upsert atomique `ON CONFLICT DO UPDATE` sur `consulter`. |
 
-| Catégorie / Menace | Scénario concret | Gravité | Contre-mesure exigée (SQL / Java) |
-|---|---|---|---|
-| **Injection SQL** (Tampering / Info Disclosure) | Caractères `' OR 1=1 --` dans le titre, la recherche `F7` ou la connexion `F1`. | Critique | **100 % `PreparedStatement`**, zéro concaténation de chaînes dans le SQL. Clauses `type` et `ORDER BY` pilotées par `enum` Java fermées. Échappement des jokers `%`, `_`, `\` dans `ILIKE`. |
-| **Authentification faible** (Spoofing) | Mots de passe stockés en clair ou hash MD5/SHA-1 rapide. | Critique | `PasswordUtil` via `jBCrypt` avec sel aléatoire et coût `12`. Jamais de journalisation de `mdp_user` ni de mot de passe en clair. Comparaison uniquement via `BCrypt.checkpw`. |
-| **Élévation de privilèges** (Elevation of Privilege) | Un utilisateur s'inscrit en `ADMIN` (`F1`), ou un `MEMBRE` appelle un service `F2`/`F4`. | Critique | Rôle forcé à `MEMBRE` dans `AuthService.inscrire`. Contrôle `requireAdmin()` côté `service` sur `F2` et `F4` (jamais seulement dans la vue). |
-| **IDOR et fuite de médias privés** (Info Disclosure / Tampering) | Un `MEMBRE` tente de modifier/supprimer le média d'autrui (`RG10`), lire une playlist tierce (`RG6`) ou consulter un média `PRIVE` (`RG9`, `RG11`). | Critique | Filtre SQL systématique `(m.visibilite_media = 'PUBLIC' OR m.id_user = ? OR ? = 'ADMIN')` sur lectures ; `p.id_user = ?` sur playlists ; `AND (id_user = ? OR ? = 'ADMIN')` sur `UPDATE`/`DELETE` média et `F5`. |
-| **Path Traversal & fichiers dangereux** (Tampering) | Nom de fichier importé contenant `../../` ou `chemin_media` altéré en base visant `/etc/passwd` ou `C:\Windows\...`. | Élevée | Nom réécrit en `<uuid>_<nom_assaini>`, vérification `resolved.startsWith(storageRootNormalized)`, liste blanche d'extensions `format_media`, pas d'exécution shell du fichier (uniquement `Desktop.open`). |
-| **Déni de service local** (DoS) | Import d'un fichier de plusieurs Go saturant le disque ou la RAM. | Moyenne | Limite `storage.maxFileSizeBytes` (500 Mo par défaut) et copie en flux (`Files.copy`), lecture image hors EDT. |
-| **Incohérence DB / Disque** (Integrity) | Échec SQL après copie fichier ou suppression DB sans nettoyage du fichier. | Moyenne | Suppression immédiate du fichier en cas de rollback à l'ajout. Suppression post-commit (`best-effort`) à la suppression de média (`F3`) ou de compte (`RG13`). |
-| **Fuite de secrets ou d'erreurs internes** (Info Disclosure) | Identifiants PostgreSQL poussés dans Git ; stacktrace SQL affichée à l'écran. | Élevée | `db.properties` et `storage/` dans `.gitignore` ; `db.properties.example` sans secret. Traduction propre des `SQLSTATE` dans `service`. |
-| **Blocage d'administration** (Availability) | Suppression ou rétrogradation du dernier compte `ADMIN`. | Moyenne | Dans `UtilisateurService`, comptage transactionnel (`SELECT COUNT(*) FROM utilisateur WHERE role_user = 'ADMIN'`) avant suppression ou rétrogradation ; blocage s'il ne reste qu'un seul `ADMIN`. |
-| **Concurrence XT ou `position`** (Integrity) | Deux opérations simultanées insèrent deux sous-types sur le même `id_media` ou entrent en collision sur `contenir.position`. | Moyenne | `SELECT 1 FROM media ... FOR UPDATE` dans le trigger d'exclusivité + contrainte `UNIQUE (id_playlist, position) DEFERRABLE` + `SELECT ... FOR UPDATE` sur la playlist lors du réordonnancement. |
-
-### 12.2 Exigences non fonctionnelles (NFR)
-- **Performance locale** : liste et recherche sur 1 000 médias retournées en `< 200 ms` sur PostgreSQL local grâce aux index (`idx_media_user`, `idx_media_cat`, `idx_media_visibilite`, `idx_media_date_ajout`, `idx_etiqueter_tag`, `idx_contenir_media`).
-- **Réactivité UI** : aucun gel de l'interface Swing lors du hachage BCrypt, de la copie fichier ou du chargement d'une image haute résolution (`SwingWorker` obligatoire).
-- **Portabilité** : fonctionnement identique sous Windows, macOS et Linux avec JDK 17 ou 21, PostgreSQL 14+ et chemins relatifs `/`.
-- **Maintenabilité académique** : classes courtes et lisibles, Javadoc (`@param`, `@return`, `@throws`) sur toute classe et méthode publique, zéro code mort ou incompris (`CONTRIBUTING.md`).
-- **Résilience** : absence de crash brutal en cas de base arrêtée ou de fichier manquant sur le disque ; message explicite permettant à l'utilisateur de reprendre la main.
+**Exigences non fonctionnelles** : requêtes courantes `< 200 ms` sur 1 000 médias locaux (index partiels inclus), zéro gel UI (`SwingWorker`), portabilité Windows/macOS/Linux (JDK 17/21, PostgreSQL 14+, chemins `/`), Javadoc complète sur les classes et méthodes publiques.
 
 ---
 
-## 13. Plan de découpage en lots d'implémentation et de test
+## 13. Plan de découpage par lots d'implémentation et de test
 
-Le découpage opérationnel détaillé en User Stories (`US-00A` à `US-D3`, critères BDD Gherkin et planning en 3 Sprints) figure dans [ORGANISATION_USER_STORIES.md](./ORGANISATION_USER_STORIES.md). Le tableau ci-dessous synthétise les critères de validation techniques associés à chaque lot :
-
-| Lot | Périmètre | Livrables principaux | Critères de validation essentiels (JUnit + Recette) |
-|---|---|---|---|
-| **Sprint 0** | Socle commun (4 membres) | `pom.xml`, `sql/01_schema.sql`, `db.properties.example`, `model/*`, `util/*`, `MainFrame` vide | Le DDL s'exécute sans erreur sur base vierge ; `mvn clean test` vert ; le trigger XT bloque double sous-type et absence de sous-type ; `PasswordUtil` et `StorageManager` testés (anti-traversal inclus). |
-| **Lot A** | `F1` Comptes + `F2` Utilisateurs (13 pts) | `UtilisateurDAO`, `AuthService`, `UtilisateurService`, `AuthController`, `UserController`, `LoginView`, `RegisterView`, `ProfileView`, `AdminUsersView` | Inscription force `MEMBRE`, refuse e-mail en doublon insensible à la casse (`RG1`), hash BCrypt vérifié, gestion profil/session ; un `ADMIN` gère les rôles et supprime avec cascade DB + fichiers (`RG13`) sans pouvoir supprimer le dernier `ADMIN`. |
-| **Lot B** | `F3` Médias & Stockage (14 pts) | `MediaDAO`, `MediaService`, `MediaController`, `MediaListView`, `MediaFormDialog`, `MediaDetailPanel` | Création atomique `media` + 1 sous-type (`RG3`), visibilité `PRIVE` par défaut (`RG9`), copie `./storage/<type>/` (`<= 255` car.), aperçu `IMAGE` / ouverture `Desktop.open`, `RG10` strict, rollback et suppression nettoyant le fichier disque. |
-| **Lot C** | `F4` Catégories + `F5` Tags (12 pts) | `CategorieDAO`, `TagDAO`, `CategorieService`, `TagService`, `CategoryController`, `TagController`, `CategoriesView` | Catégories réservées `ADMIN`, unicité `nom_cat`, suppression bloquée si catégorie non vide (`RG12`) ; association zéro ou plusieurs tags (`RG5`), unicité `libelle_tag`, retrait soumis à `RG10`. |
-| **Lot D** | `F6` Playlists + `F7` Recherche (13 pts) | `PlaylistDAO`, `SearchDAO`, `PlaylistService`, `SearchService`, `PlaylistController`, `SearchController`, `PlaylistsView`, `SearchView` | Accès propriétaire strict sur playlists (`RG6`), refus d'ajout média non consultable (`RG11`) ou doublon (`RG8`), réordonnancement atomique (`RG7`), masquage dynamique d'un média passé privé (`RG11`) ; recherche multicritère combinée sans concaténation SQL (`RG9`). |
-
-### Exigences transverses de clôture (`CONTRIBUTING.md`)
-- Respect strict des branches `feature/f1-comptes` à `feature/f7-recherche` et relecture PR par au moins un autre membre.
-- Chaque étudiant maîtrise intégralement les classes, requêtes SQL et règles de gestion de ses PR pour la soutenance.
-- Aucun secret (`db.properties`, `.env`), aucun binaire multimédia (`storage/`) et aucun fichier d'IDE commité dans Git.
-- Javadoc complète sur les classes et méthodes publiques ; exécution de `mvn clean test` verte avant chaque fusion sur `main`.
+1. **Lot 0 (Socle `core/` commun)** : `pom.xml`, `sql/01_schema.sql` (15 tables + triggers), `db.properties.example`, `app.properties.example`, `core/*` (`FeatureModule`, `ModuleRegistry`, `FeatureFlags`, `SafeModulePanel`, `AppEventBus`, `DatabaseConnection`, `PasswordUtil`, `StorageManager`, `SessionContext`, `model`, `contract`), test d'architecture inter-modules.
+2. **Lot A** : `modules.auth` (`F1`), `modules.adminusers` (`F2` + `RG13` + dernier `ADMIN`), `modules.sharing` (`F9` + `RG14` anti-auto-partage).
+3. **Lot B** : `modules.media` (`F3` + `MediaWritePort` + `RG3`/`RG9`/`RG10`), `modules.smartimport` (`F14` + `PDFBox` + `RG19`), `modules.trash` (`F13` + `RG18` + purge disque post-commit).
+4. **Lot C** : `modules.categories` (`F4` + `RG12` actifs/corbeille), `modules.tags` (`F5` + `RG5`/`RG10`), `modules.reviews` (`F12` + `RG17` + modération `ADMIN`), `modules.stats` (`F10` filtré visibilité + actifs).
+5. **Lot D** : `modules.playlist` (`F6` + `RG6`/`RG7`/`RG8`/`RG11`), `modules.favorites` (`F8` + `RG11`/`RG15`), `modules.history` (`F11` + `RG16` + isolation `AppEventBus`), `modules.search` (`F7` + `RG9`/`RG18`).
 
 ---
 
@@ -1050,16 +1046,13 @@ Le découpage opérationnel détaillé en User Stories (`US-00A` à `US-D3`, cri
 
 | Terme | Définition |
 |---|---|
-| **BCrypt** | Algorithme adaptatif de hachage de mot de passe intégrant un sel aléatoire et un facteur de coût réglable. |
-| **DAO** | *Data Access Object* : classe dédiée aux échanges SQL avec la base de données. |
-| **DEFERRABLE** | Propriété PostgreSQL permettant de reporter la vérification d'une contrainte ou d'un trigger à la fin de la transaction (`COMMIT`). |
-| **DTO** | *Data Transfer Object* : objet léger transportant des données entre couches (ex. `SearchCriteria`, `PlaylistItem`). |
-| **EDT** | *Event Dispatch Thread* : thread unique de Swing chargé du rendu graphique et du traitement des événements UI. |
-| **FK / PK** | *Foreign Key* (clé étrangère) et *Primary Key* (clé primaire). |
-| **JDBC** | *Java Database Connectivity* : API standard Java d'accès aux bases relationnelles. |
+| **BCrypt** | Algorithme adaptatif de hachage de mot de passe avec sel aléatoire et coût paramétrable. |
+| **DEFERRABLE** | Contrainte ou trigger PostgreSQL vérifié uniquement au `COMMIT` de la transaction. |
+| **EDT** | *Event Dispatch Thread*, thread graphique unique de Swing. |
+| **Error Boundary (`SafeModulePanel`)** | Conteneur Swing interceptant les pannes d'un module pour les confiner à son seul onglet. |
+| **Feature Flag** | Indicateur booléen (`app.properties`) activant ou désactivant un module sans recompilation. |
 | **MCD / MLD** | Modèle Conceptuel de Données (Merise) et Modèle Logique de Données (relationnel). |
-| **Path Traversal** | Vulnérabilité permettant de lire ou supprimer des fichiers hors du dossier autorisé via des séquences `../`. |
-| **POJO** | *Plain Old Java Object* : classe métier Java simple sans dépendance à un framework. |
-| **SPDX** | Identifiant normalisé de licence logicielle open source (ex. `Apache-2.0`, `BSD-2-Clause`, `ISC`, `EPL-2.0`). |
-| **SQLSTATE** | Code standardisé à 5 caractères retourné par PostgreSQL pour qualifier une erreur SQL. |
-| **XT** | Contrainte Merise d'héritage *Exclusif* (au plus un sous-type) et *Total* (au moins un sous-type), donc exactement un sous-type. |
+| **Path Traversal** | Attaque visant à sortir du dossier `./storage/` via des segments `../`. |
+| **SPDX** | Identifiant standard de licence open source (`Apache-2.0`, `BSD-2-Clause`, `ISC`, `EPL-2.0`). |
+| **Suppression logique** | Marquage via `date_suppression` permettant la restauration avant suppression définitive (`F13`). |
+| **XT** | Spécialisation Merise exclusive et totale (exactement 1 sous-type par `media`). |

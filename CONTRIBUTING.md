@@ -70,6 +70,10 @@ Utilisez des messages courts, explicites et préfixés :
 4. **Requêtes SQL paramétrées uniquement** : utilisez systématiquement `PreparedStatement` avec JDBC. Aucune concaténation de chaînes dans du SQL n'est acceptée.
 5. **Mots de passe hachés** : `mdp_user` ne doit jamais contenir un mot de passe en clair, ni en base ni dans les journaux (`logs`).
 6. **Lisibilité et Javadoc** : documentez les classes et méthodes publiques avec un bloc Javadoc clair (`@param`, `@return`, `@throws`) et évitez les fichiers fourre-tout.
+7. **Architecture modulaire et isolation des pannes** :
+   - Le projet est structuré autour d'un micro-noyau `core/` et de modules fonctionnels indépendants `modules/<nom>/` (`auth`, `adminusers`, `sharing`, `media`, `smartimport`, `trash`, `categories`, `tags`, `reviews`, `stats`, `playlist`, `favorites`, `history`, `search`).
+   - Un module dans `modules.<a_module>` **ne doit jamais importer directement** les vues, contrôleurs ou DAO d'un autre module `modules.<autre_module>` : toute communication inter-modules passe par `core.model`, `core.event.AppEventBus` ou un contrat du noyau `core/`.
+   - Chaque panneau de module est encapsulé dans `SafeModulePanel` et pilotable via `FeatureFlags` (`app.properties`) afin qu'un bug éventuel reste confiné à son seul onglet sans jamais bloquer l'application ni le travail des trois autres membres.
 
 ## 5. Maîtrise individuelle du code (règle d'or du groupe)
 

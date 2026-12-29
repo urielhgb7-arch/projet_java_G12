@@ -6,15 +6,15 @@ Le projet académique de L2 Java Avancé (Groupe 12) consiste en la réalisation
 
 Afin de garantir un apprentissage homogène et de satisfaire aux exigences de la soutenance, **aucun lot n'est assigné nominativement à l'avance**. L'équipe se réunira pour répartir les 4 lots (Lot A, Lot B, Lot C, Lot D) suite au **Sprint 0 commun**. Chaque membre développera ses User Stories de bout en bout (de la couche DAO jusqu'à la Vue Swing, en passant par le Service et le Contrôleur) et devra être capable d'expliquer chaque ligne de son code en soutenance.
 
-### Tableau de Synthèse des Lots
+### Tableau de Synthèse des Lots (Priorités P1 et P2)
 
-| Lot | Intitulé du Lot | User Stories associées | Poids total |
-| :--- | :--- | :--- | :--- |
-| **Sprint 0** | Socle Technique et POJO | US-00A, US-00B | 5 points |
-| **Lot A** | Comptes et Administration | US-A1, US-A2, US-A3, US-A4 | 13 points |
-| **Lot B** | Médias, Héritage et Stockage | US-B1, US-B2, US-B3, US-B4 | 14 points |
-| **Lot C** | Catégories, Tags et Métadonnées | US-C1, US-C2, US-C3, US-C4 | 12 points |
-| **Lot D** | Playlists et Recherche Multicritère | US-D1, US-D2, US-D3 | 13 points |
+| Lot | Intitulé du Lot | User Stories associées | Priorité | Poids total |
+| :--- | :--- | :--- | :--- | :--- |
+| **Sprint 0** | Micro-Noyau Modulaire & Base PostgreSQL | US-00A, US-00B | P1 (Socle) | 6 points |
+| **Lot A** | Comptes, Administration & Partage Ciblé | US-A1, US-A2, US-A3, US-A4 | P1 & P2 | 16 points |
+| **Lot B** | Médias, Import Drag & Drop & Corbeille | US-B1, US-B2, US-B3, US-B4 | P1 & P2 | 17 points |
+| **Lot C** | Catégories, Tags, Évaluations & Stats | US-C1, US-C2, US-C3, US-C4 | P1 & P2 | 16 points |
+| **Lot D** | Playlists, Favoris, Historique & Recherche | US-D1, US-D2, US-D3, US-D4 | P1 & P2 | 16 points |
 
 ### Tableau d'Affectation (À compléter en réunion d'équipe)
 
@@ -27,239 +27,233 @@ Afin de garantir un apprentissage homogène et de satisfaire aux exigences de la
 
 ---
 
-## 2. Règles Anti-Conflits Git et Gouvernance de Code
+## 2. Architecture Modulaire et Isolation des Pannes (Zéro blocage entre les 4 membres)
 
-Pour éviter les conflits de fusion sur le dépôt GitHub (`urielhgb7-arch/projet_java_G12`), les règles suivantes sont strictement appliquées :
-1. **Isolation des Vues** : Chaque lot dispose de ses propres panneaux dans l'interface Swing principale (`MainFrame` basé sur un `CardLayout` ou un système de navigation modulaire initialisé lors du Sprint 0). Aucun membre ne modifie le panneau d'un autre lot.
-2. **Interfaces DAO Figées** : Les interfaces d'accès aux données et le gestionnaire de connexion unique (`DatabaseConnection`) sont figés dès la fin du Sprint 0. Toute modification d'une interface DAO partagée nécessite une validation collégiale.
-3. **Branches de Fonctionnalités** : Chaque User Story est développée sur une branche dédiée nommée selon le format `feature/lot-x-us-xy` (par exemple, `feature/lot-a-us-a1`).
-4. **Limite WIP (Work In Progress)** : Maximum 2 User Stories actives simultanément par membre pour éviter l'éparpillement et les fusions complexes.
-5. **Revue de Code Obligatoire** : Toute fusion sur la branche principale `main` ou `develop` requiert au moins une relecture croisée par un autre membre de l'équipe.
+Afin d'éviter tout conflit Git et d'empêcher qu'un bug dans un module ne plante l'application entière, le projet adopte une **Architecture Modulaire à Isolation des Pannes** structurée autour d'un micro-noyau et de modules indépendants.
+
+### Structure des Paquets
+- `core/` : Contient le micro-noyau, les POJO du domaine, le gestionnaire de connexion unique (`DatabaseConnection`), le bus d'événements (`AppEventBus`), le registre de modules (`ModuleRegistry`), le gestionnaire de configurations (`FeatureFlags` basé sur `app.properties`), et le composant pare-feu `SafeModulePanel`.
+- `modules/<nom>/` : Contient les modules métiers indépendants (`modules.auth`, `modules.adminusers`, `modules.sharing`, `modules.media`, `modules.trash`, `modules.smartimport`, `modules.categories`, `modules.tags`, `modules.reviews`, `modules.stats`, `modules.playlist`, `modules.search`, `modules.favorites`, `modules.history`).
+
+### Principes de Cloisonnement
+1. **Zéro dépendance circulaire entre modules** : Un module ne peut appeler directement les classes d'un autre module. Toute communication inter-modules passe exclusivement par des événements publiés sur le bus global (`AppEventBus`).
+2. **Isolation des Vues par `SafeModulePanel`** : Chaque module encapsule sa vue dans un conteneur `SafeModulePanel`. Si une exception non interceptée survient dans un onglet ou un panneau, le pare-feu isole l'erreur, affiche un message d'avertissement dans le panneau concerné, et maintient l'application globale parfaitement fonctionnelle.
+3. **Activation par `FeatureFlags`** : Les fonctionnalités de base (`P1`, livrées lors des Sprints 1 et 2) sont activées par défaut. Les modules d'extension (`P2`, livrés lors du Sprint 3) sont activés ou désactivés dynamiquement via le fichier de configuration `app.properties`, permettant de livrer ou tester l'application de manière incrémentale.
 
 ---
 
 ## 3. Maîtrise Individuelle et Préparation à la Soutenance
 
 Chaque étudiant doit maîtriser l'intégralité de son lot et savoir expliquer les points techniques suivants lors de la soutenance :
-- **Lot A** : Requêtes SQL préparées (`PreparedStatement`), hachage sécurisé des mots de passe avec `jBCrypt`, gestion des sessions utilisateur en mémoire (`SessionContext`) et vérification des rôles (`ADMIN` vs `MEMBRE`).
-- **Lot B** : Manipulation de l'héritage en base de données (tables mères et filles), gestion des flux binaires pour la copie de fichiers vers `./storage/<type>/`, et utilisation de `Desktop.getDesktop().open()` pour le lancement des lecteurs système.
-- **Lot C** : Implémentation des relations N-M (association médias et tags via une table de jointure), gestion des contraintes d'intégrité référentielle et blocage de suppression en cas de dépendance active (`RG12`).
-- **Lot D** : Gestion des positions ordonnées dans les playlists (`position`), requêtes SQL dynamiques pour la recherche multicritère combinant jointures et filtres temporels, et respect strict des règles de visibilité (`RG9`, `RG11`).
+- **Lot A** : Requêtes SQL préparées (`PreparedStatement`), hachage sécurisé des mots de passe avec `jBCrypt`, gestion des sessions utilisateur en mémoire (`SessionContext`), et mécanisme de partage ciblé avec révocation immédiate (`RG14`).
+- **Lot B** : Manipulation de l'héritage en base de données, gestion des flux binaires pour la copie vers `./storage/<type>`, mise en œuvre du glisser-déposer Swing (`TransferHandler`) avec extraction automatique des métadonnées (PDFBox, ImageIO), et logique de corbeille avec restauration (`RG18`).
+- **Lot C** : Implémentation des relations N-M, gestion des contraintes d'intégrité référentielle, calcul des notes moyennes d'évaluation, et génération de tableaux de bord statistiques agrégés.
+- **Lot D** : Gestion des positions ordonnées dans les playlists (`position`), requêtes SQL dynamiques pour la recherche multicritère, abonnement découplé aux événements d'ouverture de médias pour l'historique (`AppEventBus`), et gestion des favoris.
 
 ---
 
 ## 4. Backlog Détaillé des User Stories
 
-### Sprint 0 : Socle Commun (Toute l'équipe, ~3-4 jours)
+### Sprint 0 : Micro-Noyau Modulaire & Base PostgreSQL (Commun, 6 pts)
 
-#### US-00A : Initialisation Maven et Infrastructure de Base
-- **Poids** : 3 points
-- **Récit** : En tant qu'équipe de développement, nous voulons initialiser le projet Maven avec les dépendances requises et la base de données afin de disposer d'un socle technique stable.
+#### US-00A : Initialisation Maven et DDL PostgreSQL Complet
+- **Poids** : 3 points (`P1`)
+- **Récit** : En tant qu'équipe de développement, nous voulons initialiser le projet Maven et le schéma de base de données PostgreSQL complet afin de disposer d'un socle technique robuste.
 - **Critères d'acceptation BDD Gherkin** :
-  - **Étant donné** un environnement de développement Java 17 ou 21 et Maven installés,
-  - **Quand** l'équipe configure le fichier `pom.xml` avec les dépendances PostgreSQL JDBC, FlatLaf, jBCrypt et JUnit 5,
-  - **Alors** le projet compile sans erreur et le script SQL de création des tables (`schema.sql`) s'exécute avec succès sur PostgreSQL.
-- **Couches et fichiers cibles** : `pom.xml`, `sql/schema.sql`, `sql/seed.sql`, `db.properties.example`, `util/DatabaseConnection.java`.
+  - **Étant donné** un environnement Java 17/21 et PostgreSQL,
+  - **Quand** le fichier `pom.xml` (avec PostgreSQL JDBC, FlatLaf, jBCrypt, PDFBox, JUnit) et le script DDL complet (15 tables incluant le socle, `partager`, `favoriser`, `consulter`, `evaluer` et la colonne `date_suppression` sur `media`) sont exécutés,
+  - **Alors** le projet compile sans erreur et toutes les tables sont créées proprement en base de données.
 
-#### US-00B : Modèles POJO et Squelette de l'Interface
-- **Poids** : 2 points
-- **Récit** : En tant qu'équipe de développement, nous voulons structurer les classes POJO et le conteneur principal de l'application afin de répartir proprement le travail ultérieur.
+#### US-00B : Micro-Noyau et Isolation des Pannes
+- **Poids** : 3 points (`P1`)
+- **Récit** : En tant qu'équipe de développement, nous voulons mettre en place le micro-noyau `core/` et le composant `SafeModulePanel` afin de garantir l'isolation des pannes entre modules.
 - **Critères d'acceptation BDD Gherkin** :
-  - **Étant donné** la base de données initialisée,
-  - **Quand** les classes POJO (`Utilisateur`, hiérarchie `Media` avec ses sous-types, `Categorie`, `Tag`, `Playlist`) et le `MainFrame` à navigation modulaire sont écrits,
-  - **Alors** l'application s'ouvre sur une interface Swing vide mais structurée en onglets ou panneaux isolés.
-- **Couches et fichiers cibles** : `model/*` (`Utilisateur`, `Media`, `ImageMedia`, `VideoMedia`, `AudioMedia`, `DocumentMedia`, `Categorie`, `Tag`, `Playlist`, `PlaylistItem`), `util/SessionContext.java`, `view/MainFrame.java`.
+  - **Étant donné** le projet initialisé,
+  - **Quand** les classes du micro-noyau (`ModuleRegistry`, `SafeModulePanel`, `AppEventBus`, `FeatureFlags`) sont intégrées au `MainFrame`,
+  - **Alors** une exception simulée dans un module est capturée par le pare-feu sans perturber le reste de l'application Swing.
 
 ---
 
-### Lot A : Comptes, Authentification et Administration Utilisateurs
+### Lot A : Comptes, Administration & Partage Ciblé (16 pts)
 
 #### US-A1 : Inscription d'un Nouveau Membre
-- **Poids** : 3 points
+- **Poids** : 3 points (`P1`, `modules.auth`)
 - **Module / Règles** : `F1`, `RG1`
-- **Récit** : En tant que visiteur, je veux créer un compte utilisateur avec un e-mail unique et un mot de passe sécurisé afin d'accéder à l'application.
+- **Récit** : En tant que visiteur, je veux créer un compte utilisateur avec un e-mail unique et un mot de passe haché par BCrypt afin d'accéder à la plateforme.
 - **Critères d'acceptation BDD Gherkin** :
-  - **Étant donné** que le visiteur se trouve sur l'écran d'inscription,
-  - **Quand** il saisit un e-mail valide non encore utilisé et un mot de passe conforme,
-  - **Alors** le mot de passe est haché avec jBCrypt, l'utilisateur est enregistré en base de données avec le rôle `MEMBRE`, et un message de confirmation s'affiche.
-- **Couches Java impactées** : `dao/UtilisateurDAO`, `service/AuthService`, `util/PasswordUtil`, `controller/AuthController`, `view/auth/RegisterPanel`.
+  - **Étant donné** un visiteur sur l'écran d'inscription,
+  - **Quand** il saisit un nom, un e-mail non encore utilisé et un mot de passe valide,
+  - **Alors** l'e-mail est normalisé en minuscules (`RG1`), le mot de passe est haché avec `jBCrypt`, et le compte est enregistré avec le rôle `MEMBRE`.
 
-#### US-A2 : Connexion et Gestion de Session
-- **Poids** : 3 points
-- **Module / Règles** : `F1`
-- **Récit** : En tant qu'utilisateur enregistré, je veux me connecter avec mes identifiants pour ouvrir une session active dans l'application.
+#### US-A2 : Connexion, Session et Gestion du Profil
+- **Poids** : 3 points (`P1`, `modules.auth`)
+- **Module / Règles** : `F1`, `RG1`
+- **Récit** : En tant qu'utilisateur, je veux me connecter, ouvrir une session, modifier mon profil et me déconnecter.
 - **Critères d'acceptation BDD Gherkin** :
-  - **Étant donné** un compte utilisateur existant,
-  - **Quand** l'utilisateur saisit son e-mail et son mot de passe corrects dans l'écran de connexion,
-  - **Alors** la session (`SessionContext`) est initialisée, le rôle (`MEMBRE` ou `ADMIN`) est reconnu, et l'interface principale adaptée s'ouvre.
-- **Couches Java impactées** : `dao/UtilisateurDAO`, `service/AuthService`, `util/SessionContext`, `controller/AuthController`, `view/auth/LoginPanel`.
+  - **Étant donné** un compte existant en base,
+  - **Quand** l'utilisateur saisit ses identifiants valides ou met à jour ses informations de profil,
+  - **Alors** `SessionContext` charge son rôle (`MEMBRE` ou `ADMIN`), active les onglets autorisés dans `MainFrame`, et persiste toute mise à jour de profil sans doublon d'e-mail.
 
-#### US-A3 : Consultation et Modification du Profil
-- **Poids** : 2 points
-- **Module / Règles** : `F1`
-- **Récit** : En tant qu'utilisateur connecté, je veux modifier mes informations personnelles (nom, e-mail, mot de passe) afin de maintenir mon profil à jour.
-- **Critères d'acceptation BDD Gherkin** :
-  - **Étant donné** un utilisateur connecté,
-  - **Quand** il modifie ses champs de profil et valide,
-  - **Alors** les modifications sont enregistrées en base de données après vérification de l'unicité de l'e-mail.
-- **Couches Java impactées** : `dao/UtilisateurDAO`, `service/UtilisateurService`, `controller/ProfilController`, `view/account/ProfilPanel`.
-
-#### US-A4 : Administration des Comptes
-- **Poids** : 5 points
+#### US-A3 : Administration des Comptes et Cascade
+- **Poids** : 5 points (`P1`, `modules.adminusers`)
 - **Module / Règles** : `F2`, `RG1`, `RG13`
-- **Récit** : En tant qu'administrateur, je veux lister, modifier les rôles et supprimer les comptes utilisateurs afin de gérer la sécurité de la plateforme.
+- **Récit** : En tant qu'administrateur, je veux consulter les comptes, attribuer un rôle et supprimer un utilisateur avec nettoyage complet de ses données et fichiers.
 - **Critères d'acceptation BDD Gherkin** :
-  - **Étant donné** un utilisateur connecté avec le rôle `ADMIN`,
-  - **Quand** il accède au panneau d'administration et supprime un compte utilisateur,
-  - **Alors** le compte est supprimé en cascade avec ses médias et playlists associés (`RG13`), et les fichiers physiques correspondants sont purgés du stockage.
-- **Couches Java impactées** : `dao/UtilisateurDAO`, `service/AdminUtilisateurService`, `util/StorageManager`, `controller/AdminUtilisateurController`, `view/admin/AdminUsersPanel`.
+  - **Étant donné** un utilisateur connecté avec le rôle `ADMIN` (et au moins un autre `ADMIN` restant),
+  - **Quand** il modifie le rôle d'un compte ou confirme sa suppression,
+  - **Alors** la suppression efface en cascade ses médias, playlists, favoris, partages, évaluations et historiques (`RG13`), puis purge ses fichiers dans `./storage/`.
+
+#### US-A4 : Partage Ciblé de Médias Privés
+- **Poids** : 5 points (`P2`, `modules.sharing`)
+- **Module / Règles** : `F9`, `RG9`, `RG10`, `RG11`, `RG14`, `RG20`
+- **Récit** : En tant que propriétaire d'un média privé, je veux accorder ou révoquer un accès en lecture seule à un membre désigné sans rendre mon média public.
+- **Critères d'acceptation BDD Gherkin** :
+  - **Étant donné** un média `PRIVE` actif appartenant à l'utilisateur,
+  - **Quand** il partage ce média avec un membre B puis révoque plus tard ce partage,
+  - **Alors** le membre B peut consulter le média tant que le partage est actif (`RG14`), et dès la révocation le média disparaît des recherches, favoris et playlists de B (`RG11`).
 
 ---
 
-### Lot B : Gestion des Médias, Héritage et Stockage Fichiers
+### Lot B : Médias, Import Intelligent Drag & Drop & Corbeille (17 pts)
 
-#### US-B1 : Ajout d'un Média avec Copie Physique
-- **Poids** : 5 points
+#### US-B1 : Ajout Transactionnel d'un Média et Stockage Portable
+- **Poids** : 5 points (`P1`, `modules.media`)
 - **Module / Règles** : `F3`, `RG2`, `RG3`, `RG4`, `RG9`
-- **Récit** : En tant qu'utilisateur connecté, je veux importer un fichier multimédia via un sélecteur pour l'enregistrer dans l'application.
+- **Récit** : En tant qu'utilisateur connecté, je veux importer un fichier multimédia copié vers `./storage/<type>/` et enregistré de manière atomique dans `media` et sa table fille.
 - **Critères d'acceptation BDD Gherkin** :
-  - **Étant donné** un utilisateur connecté sélectionnant un fichier via `JFileChooser`,
-  - **Quand** il valide l'importation en choisissant une catégorie et un type,
-  - **Alors** le fichier est copié physiquement dans `./storage/<type>/`, une transaction JDBC insère l'entrée dans la table mère `media` et la table fille correspondante, et le média est défini comme `PRIVE` par défaut (`RG9`).
-- **Couches Java impactées** : `dao/MediaDAO`, `service/MediaService`, `util/StorageManager`, `controller/MediaController`, `view/media/MediaUploadDialog`.
+  - **Étant donné** un fichier valide sélectionné avec une catégorie obligatoire (`RG4`),
+  - **Quand** l'utilisateur valide le formulaire d'ajout,
+  - **Alors** le fichier est copié sous un chemin relatif portable, une transaction JDBC insère dans `media` (`PRIVE` par défaut `RG9`) et dans une seule table fille (`image`, `video`, `audio` ou `document`, `RG3`), avec nettoyage du fichier si la transaction échoue.
 
-#### US-B2 : Consultation et Lecture d'un Média
-- **Poids** : 3 points
-- **Module / Règles** : `F3`, `RG9`
-- **Récit** : En tant qu'utilisateur, je veux consulter la liste des médias accessibles et ouvrir un média pour le visionner ou l'écouter.
+#### US-B2 : Consultation, Modification et Événement d'Ouverture
+- **Poids** : 4 points (`P1`, `modules.media`)
+- **Module / Règles** : `F3`, `RG9`, `RG10`, `RG14`
+- **Récit** : En tant qu'utilisateur, je veux consulter les médias autorisés, modifier mes propres médias et déclencher un événement découplé lors de l'ouverture d'un média.
 - **Critères d'acceptation BDD Gherkin** :
-  - **Étant donné** un média public ou un média privé dont l'utilisateur est propriétaire,
-  - **Quand** l'utilisateur clique sur le média,
-  - **Alors** une miniature Swing s'affiche pour les images, ou le lecteur système s'ouvre via `Desktop.getDesktop().open()` pour les vidéos, audios et documents.
-- **Couches Java impactées** : `dao/MediaDAO`, `service/MediaService`, `controller/MediaController`, `view/media/MediaListPanel`, `view/media/MediaPreviewDialog`.
+  - **Étant donné** un média actif accessible (`PUBLIC`, propriétaire, `ADMIN` ou partagé `RG14`),
+  - **Quand** l'utilisateur l'ouvre (miniature Swing pour `IMAGE`, `Desktop.open` pour les autres) ou modifie ses métadonnées s'il en est propriétaire (`RG10`),
+  - **Alors** le média s'ouvre sans bloquer l'interface et un événement `MediaOpenedEvent` est publié sur `AppEventBus` sans qu'une erreur d'abonné puisse interrompre la lecture (`RG20`).
 
-#### US-B3 : Modification des Métadonnées et de la Visibilité
-- **Poids** : 3 points
-- **Module / Règles** : `F3`, `RG10`
-- **Récit** : En tant que propriétaire ou administrateur, je veux modifier le titre, la description ou la visibilité d'un média.
+#### US-B3 : Gestion de la Corbeille Logique et Purge Définitive
+- **Poids** : 4 points (`P2`, `modules.trash`)
+- **Module / Règles** : `F13`, `RG10`, `RG11`, `RG18`, `RG20`
+- **Récit** : En tant que propriétaire ou administrateur, je veux placer un média à la corbeille, pouvoir le restaurer en un clic ou le supprimer définitivement.
 - **Critères d'acceptation BDD Gherkin** :
-  - **Étant donné** un média dont l'utilisateur est propriétaire (`RG10`) ou administrateur,
-  - **Quand** il modifie la visibilité (passage de `PRIVE` à `PUBLIC`) ou les métadonnées et sauvegarde,
-  - **Alors** les modifications sont immédiatement persistées en base de données.
-- **Couches Java impactées** : `dao/MediaDAO`, `service/MediaService`, `controller/MediaController`, `view/media/MediaEditDialog`.
+  - **Étant donné** un média actif appartenant à l'utilisateur,
+  - **Quand** il le place à la corbeille (`date_suppression` renseignée),
+  - **Alors** le média est masqué du catalogue, des playlists, des favoris et des partages (`RG18`) jusqu'à sa restauration (`date_suppression = NULL`) ou sa purge définitive (base + fichier disque).
 
-#### US-B4 : Suppression d'un Média
-- **Poids** : 3 points
-- **Module / Règles** : `F3`, `RG10`
-- **Récit** : En tant que propriétaire ou administrateur, je veux supprimer un média pour l'effacer définitivement du système.
+#### US-B4 : Import Assisté par Glisser-Déposer et Extraction de Métadonnées
+- **Poids** : 4 points (`P2`, `modules.smartimport`)
+- **Module / Règles** : `F14`, `RG19`, `RG20`
+- **Récit** : En tant qu'utilisateur, je veux glisser-déposer un fichier pour pré-remplir automatiquement ses métadonnées détectables avant validation.
 - **Critères d'acceptation BDD Gherkin** :
-  - **Étant donné** un média existant et un utilisateur propriétaire (`RG10`) ou administrateur,
-  - **Quand** il demande la suppression du média,
-  - **Alors** l'enregistrement est supprimé en base de données de manière transactionnelle et le fichier physique est effacé du dossier de stockage `./storage/`.
-- **Couches Java impactées** : `dao/MediaDAO`, `service/MediaService`, `util/StorageManager`, `controller/MediaController`, `view/media/MediaListPanel`.
+  - **Étant donné** un fichier déposé dans la zone Drag & Drop Swing (`TransferHandler`),
+  - **Quand** l'extracteur inspecte le fichier (`ImageIO` pour les images, `PDFBox` pour les PDF),
+  - **Alors** le titre, l'extension, la taille, les dimensions ou le nombre de pages sont pré-remplis automatiquement, avec maintien de la saisie manuelle si le fichier n'est pas extractible (`RG19`).
 
 ---
 
-### Lot C : Catégories, Tags et Fiche Métadonnées
+### Lot C : Catégories, Tags, Évaluations & Statistiques (16 pts)
 
-#### US-C1 : Gestion des Catégories par l'Administrateur
-- **Poids** : 3 points
-- **Module / Règles** : `F4`, `RG4`
-- **Récit** : En tant qu'administrateur, je veux créer et modifier des catégories de médias pour structurer l'application.
+#### US-C1 : Gestion des Catégories et Protection d'Intégrité
+- **Poids** : 4 points (`P1`, `modules.categories`)
+- **Module / Règles** : `F4`, `RG4`, `RG12`
+- **Récit** : En tant qu'administrateur, je veux créer, renommer et supprimer des catégories tout en bloquant la suppression d'une catégorie utilisée.
 - **Critères d'acceptation BDD Gherkin** :
-  - **Étant donné** un administrateur dans le panneau de gestion des catégories,
-  - **Quand** il ajoute une nouvelle catégorie avec un nom unique,
-  - **Alors** la catégorie est enregistrée et devient disponible dans les sélecteurs d'importation de médias.
-- **Couches Java impactées** : `dao/CategorieDAO`, `service/CategorieService`, `controller/CategorieController`, `view/category/AdminCategoriesPanel`.
+  - **Étant donné** un administrateur dans l'onglet Catégories,
+  - **Quand** il tente de supprimer une catégorie rattachée à au moins un média (actif ou en corbeille),
+  - **Alors** la suppression est refusée par PostgreSQL et le service affiche un message explicite (`RG12`).
 
-#### US-C2 : Suppression Sécurisée d'une Catégorie
-- **Poids** : 3 points
-- **Module / Règles** : `F4`, `RG12`
-- **Récit** : En tant qu'administrateur, je veux supprimer une catégorie tout en m'assurant qu'elle ne contient aucun média actif.
+#### US-C2 : Création, Association et Retrait de Tags
+- **Poids** : 4 points (`P1`, `modules.tags`)
+- **Module / Règles** : `F5`, `RG5`, `RG10`
+- **Récit** : En tant que propriétaire ou administrateur, je veux associer ou retirer des mots-clés sur un média et afficher ses badges.
 - **Critères d'acceptation BDD Gherkin** :
-  - **Étant donné** une catégorie associée à au moins un média,
-  - **Quand** l'administrateur tente de supprimer cette catégorie,
-  - **Alors** le système bloque l'opération et affiche un message d'erreur explicite conformément à la règle `RG12`.
-- **Couches Java impactées** : `dao/CategorieDAO`, `service/CategorieService`, `controller/CategorieController`, `view/category/AdminCategoriesPanel`.
+  - **Étant donné** un média que l'utilisateur a le droit de modifier (`RG10`),
+  - **Quand** il ajoute un mot-clé existant ou nouveau (`libelle_tag` unique) ou en retire un,
+  - **Alors** la table `etiqueter` est mise à jour sans doublon et les badges du média sont rafraîchis.
 
-#### US-C3 : Création et Association de Tags
-- **Poids** : 3 points
-- **Module / Règles** : `F5`, `RG5`
-- **Récit** : En tant qu'utilisateur, je veux associer des mots-clés (tags) à mes médias pour faciliter leur classement.
+#### US-C3 : Évaluations (Notes 1 à 5 et Commentaires)
+- **Poids** : 4 points (`P2`, `modules.reviews`)
+- **Module / Règles** : `F12`, `RG10`, `RG17`, `RG20`
+- **Récit** : En tant qu'utilisateur connecté, je veux attribuer une note de 1 à 5 et un commentaire sur un média consultable et voir sa moyenne.
 - **Critères d'acceptation BDD Gherkin** :
-  - **Étant donné** un média appartenant à l'utilisateur,
-  - **Quand** il sélectionne ou crée de nouveaux tags pour les lier au média,
-  - **Alors** les associations sont enregistrées dans la table de jointure.
-- **Couches Java impactées** : `dao/TagDAO`, `service/TagService`, `controller/TagController`, `view/tag/MediaTagEditorPanel`.
+  - **Étant donné** un média actif consultable par l'utilisateur,
+  - **Quand** il enregistre une note entière entre 1 et 5 avec un commentaire optionnel,
+  - **Alors** son évaluation unique pour ce média (`RG17`) est enregistrée ou mise à jour dans `evaluer`, la moyenne du média est recalculée, et l'administrateur peut supprimer tout commentaire abusif (`RG10`).
 
-#### US-C4 : Affichage et Retrait de Tags
-- **Poids** : 3 points
-- **Module / Règles** : `F5`
-- **Récit** : En tant qu'utilisateur, je veux visualiser les badges de tags et de catégorie sur la fiche d'un média et pouvoir retirer un tag.
+#### US-C4 : Tableau de Bord Statistique Isolé
+- **Poids** : 4 points (`P2`, `modules.stats`)
+- **Module / Règles** : `F10`, `RG18`, `RG20`
+- **Récit** : En tant qu'utilisateur ou administrateur, je veux visualiser des indicateurs synthétiques sur les médias actifs.
 - **Critères d'acceptation BDD Gherkin** :
-  - **Étant donné** un média affichant ses tags,
-  - **Quand** l'utilisateur retire un tag de la liste,
-  - **Alors** le lien entre le média et le tag est supprimé en base de données et l'interface est actualisée.
-- **Couches Java impactées** : `dao/TagDAO`, `service/TagService`, `controller/TagController`, `view/tag/MediaDetailMetadataPanel`.
+  - **Étant donné** des médias actifs, consultations et évaluations en base,
+  - **Quand** un `MEMBRE` (portée personnelle) ou un `ADMIN` (portée globale plateforme) ouvre l'onglet Statistiques,
+  - **Alors** la répartition par type et catégorie, le volume total occupé et le classement des médias les plus consultés et mieux notés s'affichent en excluant les médias en corbeille (`RG18`).
 
 ---
 
-### Lot D : Playlists Ordonnées et Recherche Multicritère
+### Lot D : Playlists, Favoris, Historique & Recherche Multicritère (16 pts)
 
-#### US-D1 : Gestion des Playlists Personnelles
-- **Poids** : 3 points
-- **Module / Règles** : `F6`, `RG6`
-- **Récit** : En tant qu'utilisateur, je veux créer, renommer et supprimer mes propres playlists privées.
+#### US-D1 : Playlists Privées et Ordonnancement Atomique
+- **Poids** : 5 points (`P1`, `modules.playlist`)
+- **Module / Règles** : `F6`, `RG6`, `RG7`, `RG8`, `RG11`, `RG18`
+- **Récit** : En tant qu'utilisateur, je veux créer mes playlists privées, y ajouter sans doublon des médias consultables et modifier leur ordre de lecture.
 - **Critères d'acceptation BDD Gherkin** :
-  - **Étant donné** un utilisateur connecté,
-  - **Quand** il crée une nouvelle playlist en lui donnant un nom,
-  - **Alors** la playlist est créée et rattachée à son compte utilisateur.
-- **Couches Java impactées** : `dao/PlaylistDAO`, `service/PlaylistService`, `controller/PlaylistController`, `view/playlist/PlaylistPanel`.
+  - **Étant donné** une playlist appartenant exclusivement à l'utilisateur connecté (`RG6`),
+  - **Quand** il ajoute un média autorisé, déplace sa `position` (`RG7`) ou consulte sa playlist après qu'un média tiers est devenu privé ou mis en corbeille,
+  - **Alors** les doublons sont refusés (`RG8`), le réordonnancement est atomique, et tout média devenu inaccessible n'est plus affiché (`RG11`, `RG18`).
 
-#### US-D2 : Gestion des Médias dans une Playlist
-- **Poids** : 5 points
-- **Module / Règles** : `F6`, `RG7`, `RG8`, `RG11`
-- **Récit** : En tant qu'utilisateur, je veux ajouter, retirer et réordonner les médias de ma playlist sans doublon.
+#### US-D2 : Recherche et Filtrage Multicritère
+- **Poids** : 5 points (`P1`, `modules.search`)
+- **Module / Règles** : `F7`, `RG9`, `RG14`, `RG18`
+- **Récit** : En tant qu'utilisateur, je veux filtrer les médias par titre, type, catégorie, tag et plage de dates.
 - **Critères d'acceptation BDD Gherkin** :
-  - **Étant donné** une playlist personnelle,
-  - **Quand** l'utilisateur ajoute un média accessible (`RG11`) et modifie son ordre via les boutons monter ou descendre,
-  - **Alors** la position est mise à jour dans la table de liaison `contenir`, les doublons sont rejetés (`RG8`), et tout média devenu privé chez un autre propriétaire n'est plus affiché à la consultation (`RG11`).
-- **Couches Java impactées** : `dao/PlaylistDAO`, `service/PlaylistService`, `controller/PlaylistController`, `view/playlist/PlaylistItemsPanel`.
+  - **Étant donné** des filtres combinés saisis dans l'onglet Recherche,
+  - **Quand** l'utilisateur lance la recherche,
+  - **Alors** `SearchDAO` exécute une requête `PreparedStatement` retournant uniquement les médias actifs (`date_suppression IS NULL`) correspondant aux filtres et autorisés pour cet utilisateur (`PUBLIC`, propriétaire, `ADMIN` ou partagés `RG14`).
 
-#### US-D3 : Recherche et Filtrage Multicritère
-- **Poids** : 5 points
-- **Module / Règles** : `F7`, `RG9`
-- **Récit** : En tant qu'utilisateur, je veux rechercher des médias en combinant plusieurs critères (titre, type, catégorie, tag, dates) tout en respectant les règles de visibilité.
+#### US-D3 : Gestion des Favoris Personnels
+- **Poids** : 3 points (`P2`, `modules.favorites`)
+- **Module / Règles** : `F8`, `RG11`, `RG15`, `RG18`, `RG20`
+- **Récit** : En tant qu'utilisateur, je veux marquer ou retirer un média en favori en un clic et retrouver ma liste de favoris actifs.
 - **Critères d'acceptation BDD Gherkin** :
-  - **Étant donné** une base contenant divers médias publics et privés,
-  - **Quand** l'utilisateur saisit des filtres de recherche multicritère,
-  - **Alors** seuls les médias correspondant aux critères et respectant la visibilité autorisée (`RG9`) s'affichent dans les résultats.
-- **Couches Java impactées** : `dao/RechercheMediaDAO`, `service/RechercheService`, `controller/RechercheController`, `view/search/SearchFilterPanel`.
+  - **Étant donné** un média actif consultable,
+  - **Quand** l'utilisateur clique sur l'action Favori,
+  - **Alors** l'association unique `(id_user, id_media)` est créée ou retirée dans `favoriser` (`RG15`), et l'onglet Favoris masque automatiquement tout média mis en corbeille ou devenu privé chez autrui (`RG11`).
+
+#### US-D4 : Historique Automatique de Consultation
+- **Poids** : 3 points (`P2`, `modules.history`)
+- **Module / Règles** : `F11`, `RG16`, `RG20`
+- **Récit** : En tant qu'utilisateur, je veux retrouver les derniers médias que j'ai ouverts et pouvoir vider mon historique personnel.
+- **Critères d'acceptation BDD Gherkin** :
+  - **Étant donné** le module `modules.history` abonné à `MediaOpenedEvent` sur `AppEventBus`,
+  - **Quand** l'utilisateur ouvre un média ou clique sur « Vider mon historique »,
+  - **Alors** `consulter` met à jour `date_consult` et incrémente `nb_consult` (`RG16`), l'historique personnel s'affiche du plus récent au plus ancien, et sa désactivation via `FeatureFlags` n'impacte aucunement la lecture de médias (`RG20`).
 
 ---
 
-## 5. Planning Recommandé en 3 Sprints
+## 5. Planification en 4 Étapes et Portes de Validation
 
-| Sprint | Objectif principal | Stories embarquées | Livrable vérifiable en fin de Sprint |
+| Étape | Objectif principal | Stories embarquées | Livrable vérifiable |
 | :--- | :--- | :--- | :--- |
-| **Sprint 0** (Jours 1 à 4) | Poser le socle commun sans conflit Git | `US-00A`, `US-00B` | Base PostgreSQL opérationnelle, `pom.xml` valide, POJO complets et `MainFrame` vide navigable. |
-| **Sprint 1** (Semaine 1-2) | Livrer le coeur métier de chaque lot | `US-A1`, `US-A2`, `US-B1`, `US-B2`, `US-C1`, `US-C2`, `US-D1` | Inscription/connexion actives, catégories prêtes, import/lecture de médias fonctionnels et création de playlists. |
-| **Sprint 2** (Semaine 2-3) | Compléter l'administration, les tags, l'ordre des playlists et la recherche | `US-A3`, `US-A4`, `US-B3`, `US-B4`, `US-C3`, `US-C4`, `US-D2`, `US-D3` | Application complète conforme aux 13 règles de gestion, recette croisée à 4 et préparation de soutenance. |
+| **Sprint 0** (Commun, 3-4 j) | Socle PostgreSQL (15 tables) & Micro-noyau `core/` | `US-00A`, `US-00B` | DDL exécuté sans erreur, `MainFrame`, `SafeModulePanel`, `AppEventBus` et `FeatureFlags` opérationnels. |
+| **Sprint 1** (Semaine 1-2) | Coeur obligatoire `P1` (Comptes & Médias) | `US-A1`, `US-A2`, `US-B1`, `US-B2`, `US-C1` | Authentification BCrypt, catégories admin, import/lecture transactionnels des 4 types de médias. |
+| **Sprint 2** (Semaine 2-3) | Fin du socle obligatoire `P1` | `US-A3`, `US-C2`, `US-D1`, `US-D2` | Administration complète, tags, playlists ordonnées et recherche multicritère validés de bout en bout. |
+| **Sprint 3** (Semaine 3-4) | Modules d'extension isolés `P2` & Recette | `US-A4`, `US-B3`, `US-B4`, `US-C3`, `US-C4`, `US-D3`, `US-D4` | Partage ciblé, corbeille, import Drag & Drop, notes/commentaires, statistiques, favoris et historique activés et testés. |
 
 ---
 
 ## 6. Definition of Ready (DoR) et Definition of Done (DoD)
 
 ### Definition of Ready (DoR)
-Une User Story est prête à être développée si :
-1. Son récit respecte la syntaxe standard (En tant que / Je veux / Afin de).
-2. Les critères d'acceptation BDD Gherkin sont rédigés et validés.
-3. Les règles de gestion associées (`RG*`) sont identifiées.
-4. Son poids en points Fibonacci est défini (<= 5).
+1. Récit utilisateur formulé (En tant que / Je veux / Afin de) et critères Gherkin validés.
+2. Paquet cible (`modules.<nom>`) identifié sans dépendance directe vers un autre module métier.
+3. Règles de gestion (`RG1` à `RG20`) associées listées et poids Fibonacci `<= 5` points.
 
 ### Definition of Done (DoD)
-Une User Story est considérée comme terminée si :
-1. Le code source est implémenté proprement avec les blocs Doxygen requis.
-2. Les tests unitaires et d'intégration associés sont écrits et passent avec succès.
-3. L'interface Swing associée est fonctionnelle et respecte les contraintes ergonomiques.
-4. Le code a fait l'objet d'une revue croisée et d'une fusion propre sur le dépôt Git.
+1. Module enregistré via `FeatureModule`, encapsulé dans `SafeModulePanel` et pilotable par `FeatureFlags`.
+2. Requêtes `PreparedStatement` exclusives, Javadoc complète sur les classes et méthodes publiques, et tests unitaires/DAO au vert (`mvn clean test`).
+3. Zéro fichier secret (`db.properties`) ou binaire lourd dans Git ; relecture croisée d'une Pull Request par un autre membre du Groupe 12.
+4. L'auteur de la User Story sait expliquer chaque ligne de code, les requêtes SQL et l'isolation de son module pour la soutenance.
