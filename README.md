@@ -76,9 +76,12 @@ cd projet_java_G12
 
 > Les paramètres de connexion PostgreSQL locaux (`db.properties` ou `.env`) ne doivent jamais être commis sur Git. Référez-vous au guide de contribution pour la configuration locale.
 
-## 7. Contribution en équipe
+## 7. Documentation du projet et organisation (Groupe 12)
 
-Le fonctionnement Git du groupe (branches, conventions de commits, revues de code et bonnes pratiques Java/PostgreSQL) est détaillé dans [CONTRIBUTING.md](./CONTRIBUTING.md).
+- **Cahier des Charges Fonctionnel et Technique** : [docs/CDC.md](./docs/CDC.md) ([version PDF](./docs/CDC_Projet_Java_G12.pdf))
+- **Organisation de l'équipe à 4 et découpage en User Stories** : [docs/ORGANISATION_USER_STORIES.md](./docs/ORGANISATION_USER_STORIES.md) ([version PDF](./docs/Organisation_User_Stories_G12.pdf))
+- **Tableau de suivi Agile des Sprints** : [docs/SPRINT_BOARD.md](./docs/SPRINT_BOARD.md)
+- **Guide de contribution Git et règles de code** : [CONTRIBUTING.md](./CONTRIBUTING.md)
 
 ## 8. Équipe (Groupe 12)
 
