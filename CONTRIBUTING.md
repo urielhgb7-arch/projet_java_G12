@@ -71,8 +71,18 @@ Utilisez des messages courts, explicites et préfixés :
 5. **Mots de passe hachés** : `mdp_user` ne doit jamais contenir un mot de passe en clair, ni en base ni dans les journaux (`logs`).
 6. **Lisibilité et Javadoc** : documentez les classes et méthodes publiques avec un bloc Javadoc clair (`@param`, `@return`, `@throws`) et évitez les fichiers fourre-tout.
 
-## 5. Checklist avant d'ouvrir une Pull Request
+## 5. Maîtrise individuelle du code (règle d'or du groupe)
 
+Chaque membre de l'équipe doit **comprendre intégralement ce qu'il code et ce qu'il pousse sur GitHub** :
+
+1. **Zéro copier-coller à l'aveugle** : il est interdit de pousser du code récupéré sur Internet ou généré par un outil sans l'avoir relu, testé et compris ligne par ligne.
+2. **Capacité d'explication obligatoire** : pour chaque User Story livrée, son auteur doit pouvoir expliquer à l'équipe et à l'enseignant (en soutenance) le rôle de chaque classe, le parcours d'exécution (Vue -> Contrôleur -> Service/DAO -> PostgreSQL), les requêtes SQL exécutées et la gestion des erreurs.
+3. **Revue par les pairs active** : lors d'une Pull Request, le relecteur vérifie non seulement que le code fonctionne, mais peut aussi demander à l'auteur de clarifier un passage complexe. Si personne dans le groupe ne comprend un bloc de code, il ne rentre pas dans `main`.
+4. **Connaissance croisée minimale** : même si les User Stories sont réparties entre les 4 membres, chacun lit les PR des autres pour comprendre l'architecture globale du projet.
+
+## 6. Checklist avant d'ouvrir une Pull Request
+
+- [ ] Je comprends chaque ligne de code que j'ai écrite et je sais l'expliquer sans hésiter.
 - [ ] Ma branche est synchronisée avec `origin/main` (`git pull --rebase origin main`).
 - [ ] `mvn clean compile` (et `mvn test` dès que les tests sont présents) passe sans erreur.
 - [ ] Aucun fichier personnel d'IDE (`.idea/`, `.classpath`, `.vscode/`), secret (`db.properties`) ou média lourd n'apparaît dans `git status`.
