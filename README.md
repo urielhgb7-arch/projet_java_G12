@@ -48,14 +48,14 @@ L'objectif de ce projet est de développer en **Java** une application de bureau
 - **Langage & Interface** : Java (JDK 17 ou 21) + Java Swing moderne (**FlatLaf**)
 - **Architecture** : Micro-noyau `core/` + Modules fonctionnels isolés `modules/<nom>/` (MVC / Service / DAO JDBC + `SafeModulePanel` + `AppEventBus` + `FeatureFlags`)
 - **Gestion de build** : Apache Maven
-- **Base de données** : PostgreSQL 14+ (héritage Merise `XT` traduit en 1 table mère `media` + 4 tables filles exclusives)
-- **Sécurité & Stockage** : mots de passe hachés (**jBCrypt**), requêtes `PreparedStatement` exclusives, stockage des binaires dans `./storage/<type>/` (chemins relatifs portables)
+- **Base de données** : PostgreSQL 14+ (16 tables : héritage Merise `XT` + vérification OTP `VERIFICATION_COMPTE`)
+- **Sécurité & Stockage** : mots de passe hachés (**jBCrypt** coût 12, politique mot de passe fort), vérification e-mail en ligne par **OTP SHA-256 transmis via SMTP TLS (`angus-mail`)**, verrouillage anti-brute-force, requêtes `PreparedStatement` exclusives, stockage des binaires dans `./storage/<type>/` (chemins relatifs portables)
 
 ## 6. Documentation complète et livrables PDF
 
-- **Énoncé, MCD Merise (Paysage) et Dictionnaire de données** : [docs/ENONCE_MCD_DICTIONNAIRE.md](./docs/ENONCE_MCD_DICTIONNAIRE.md) ([version PDF A4](./docs/Enonce_MCD_Dictionnaire_G12.pdf))
-- **Cahier des Charges Fonctionnel et Technique (Architecture Modulaire)** : [docs/CDC.md](./docs/CDC.md) ([version PDF A4](./docs/CDC_Projet_Java_G12.pdf))
-- **Organisation à 4 et Découpage en User Stories (Lots A, B, C, D)** : [docs/ORGANISATION_USER_STORIES.md](./docs/ORGANISATION_USER_STORIES.md) ([version PDF A4](./docs/Organisation_User_Stories_G12.pdf))
+- **Énoncé, MCD Merise (Paysage) et Dictionnaire de données (v2.1)** : [docs/ENONCE_MCD_DICTIONNAIRE.md](./docs/ENONCE_MCD_DICTIONNAIRE.md) ([version PDF A4](./docs/Enonce_MCD_Dictionnaire_G12.pdf))
+- **Cahier des Charges Fonctionnel et Technique (v2.1 : Architecture Modulaire, Diagrammes UML complets & SMTP TLS)** : [docs/CDC.md](./docs/CDC.md) ([version PDF A4](./docs/CDC_Projet_Java_G12.pdf))
+- **Organisation à 4 et Découpage en User Stories (v2.1 : Lots A, B, C, D)** : [docs/ORGANISATION_USER_STORIES.md](./docs/ORGANISATION_USER_STORIES.md) ([version PDF A4](./docs/Organisation_User_Stories_G12.pdf))
 - **Tableau de suivi Agile des Sprints** : [docs/SPRINT_BOARD.md](./docs/SPRINT_BOARD.md)
 - **Guide de contribution Git et règles d'isolation modulaire** : [CONTRIBUTING.md](./CONTRIBUTING.md)
 

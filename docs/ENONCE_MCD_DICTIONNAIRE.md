@@ -2,8 +2,8 @@
 
 **Projet** : Application de gestion de contenu multimédia (Groupe 12)
 **Formation** : L2 Informatique, module Java avancé
-**Version** : 2.0 (évolution modulaire `F1` à `F14`, `RG1` à `RG20`)
-**Date** : 2026-12-29
+**Version** : 2.1 (évolution modulaire `F1` à `F14`, `RG1` à `RG21` et sécurité d'inscription en ligne SMTP TLS)
+**Date** : 2027-01-01
 **Documents liés** : [CDC.md](./CDC.md), [README.md](../README.md), [CONTRIBUTING.md](../CONTRIBUTING.md)
 
 ---
@@ -24,7 +24,7 @@ Concevoir et développer en **Java** (interface graphique **Swing** habillée av
 
 | N° | Module | Fonctionnalités | Acteur |
 |---|---|---|---|
-| **F1** | Comptes | S'inscrire, se connecter, se déconnecter, modifier son profil | Tous |
+| **F1** | Comptes | S'inscrire en ligne (avec vérification par e-mail), se connecter, se déconnecter, modifier son profil, réinitialiser son mot de passe | Tous |
 | **F2** | Utilisateurs | Consulter et supprimer des comptes, attribuer un rôle | Administrateur |
 | **F3** | Médias | Ajouter, consulter, modifier, supprimer un média, choisir sa visibilité (public ou privé) | Tous |
 | **F4** | Catégories | Créer, modifier, supprimer une catégorie | Administrateur |
@@ -39,7 +39,7 @@ Concevoir et développer en **Java** (interface graphique **Swing** habillée av
 | **F13** | Corbeille | Placer un média à la corbeille, le restaurer ou le supprimer définitivement | Tous |
 | **F14** | Import assisté | Importer un fichier par glisser-déposer avec pré-remplissage automatique des métadonnées détectables | Tous |
 
-### 1.5 Règles de gestion (`1` à `20`)
+### 1.5 Règles de gestion (`1` à `21`)
 
 1. Chaque utilisateur a un seul rôle et une adresse e-mail unique.
 2. Un média est ajouté par un seul utilisateur.
@@ -61,12 +61,13 @@ Concevoir et développer en **Java** (interface graphique **Swing** habillée av
 18. La mise à la corbeille d'un média est une suppression logique réversible (`date_suppression` renseignée) : un média en corbeille est exclu des recherches, playlists, favoris, partages et statistiques courantes jusqu'à sa restauration ou sa suppression physique définitive.
 19. Lors d'un import assisté (glisser-déposer ou sélecteur), les métadonnées détectées automatiquement (titre initial, extension, taille, dimensions d'image, nombre de pages PDF) restent modifiables manuellement en cas de format non reconnu.
 20. L'application est découpée en modules fonctionnels isolés autour d'un noyau commun : toute erreur d'exécution ou désactivation d'un module est confinée à son panneau sans interrompre les autres modules.
+21. Tout compte créé en ligne doit valider son adresse e-mail par un code OTP à usage unique (6 chiffres générés via `SecureRandom`, transmis par SMTP TLS, stocké uniquement sous forme d'empreinte SHA-256, expirant après 15 minutes et limité à 5 tentatives et 1 envoi par minute) avant d'ouvrir une session. La connexion applique une politique de mot de passe fort, un verrouillage temporaire de 15 minutes après 5 échecs consécutifs et des messages génériques anti-énumération.
 
 ### 1.6 Contraintes techniques
 - **Langage et interface** : Java (JDK 17 ou 21), Swing avec thème FlatLaf (`Apache-2.0`), exécution hors EDT via `SwingWorker`.
 - **Gestion de build** : Apache Maven 3.8+ (tests JUnit Jupiter 6.x nécessitant `maven-surefire-plugin >= 3.0.0`).
 - **Base de données** : PostgreSQL 14+ accédé via JDBC (`org.postgresql:postgresql`, `BSD-2-Clause`) et exclusivement par requêtes paramétrées `PreparedStatement`.
-- **Sécurité** : mots de passe stockés exclusivement sous forme hachée BCrypt (`org.mindrot:jbcrypt`, `ISC`), zéro secret ni média lourd versionné dans Git.
+- **Sécurité** : mots de passe stockés exclusivement sous forme hachée BCrypt (`org.mindrot:jbcrypt`, `ISC`), codes OTP hachés SHA-256 et comparés en temps constant (`MessageDigest.isEqual`), envoi SMTP sécurisé via **Angus Mail / Jakarta Mail** (`org.eclipse.angus:angus-mail:2.0.5`, `EDL-1.0` / `EPL-2.0`) en `STARTTLS`/`SMTPS` avec vérification d'identité du certificat serveur, zéro secret ni média lourd versionné dans Git.
 - **Stockage physique** : la base conserve uniquement le chemin relatif portable (`./storage/<type>/<uuid>_<nom>`) et les métadonnées, jamais les binaires.
 - **Extraction PDF optionnelle (`F14`)** : `org.apache.pdfbox:pdfbox:3.0.7` (`Apache-2.0`), encapsulée derrière un extracteur tolérant aux pannes (repli sur saisie manuelle si le PDF est chiffré ou illisible).
 - **Architecture modulaire (`RG20`)** : micro-noyau `core/` + modules verticaux indépendants `modules/*`, isolation des erreurs UI par `SafeModulePanel`, isolation des événements par `AppEventBus`, activation/désactivation par drapeaux dans `app.properties` (`FeatureFlags`).
@@ -87,7 +88,8 @@ Concevoir et développer en **Java** (interface graphique **Swing** habillée av
 ### 2.2 Entités et identifiants
 Les identifiants primaires sont présentés en **gras et soulignés** (`<u>**identifiant**</u>`). Les quatre entités spécialisées (`IMAGE`, `VIDEO`, `AUDIO`, `DOCUMENT`) héritent de l'identifiant `id_media` de `MEDIA` selon une contrainte d'héritage **XT** (exclusif et total : un média appartient à exactement un sous-type).
 
-- **UTILISATEUR** : <u>**id_user**</u>, nom_user, email_user, mdp_user, role_user
+- **UTILISATEUR** : <u>**id_user**</u>, nom_user, email_user, mdp_user, role_user, email_verifie, echecs_connexion, verrouille_jusqua
+- **VERIFICATION_COMPTE** : <u>**id_verif**</u>, code_hash, type_verif, date_expiration, nb_tentatives, utilise, date_envoi
 - **MEDIA** : <u>**id_media**</u>, titre_media, desc_media, chemin_media, format_media, taille_media, date_ajout, visibilite_media, date_suppression
   - **IMAGE** *(sous-type XT de `MEDIA`)* : largeur_img, hauteur_img
   - **VIDEO** *(sous-type XT de `MEDIA`)* : duree_video, resolution_video
@@ -97,10 +99,11 @@ Les identifiants primaires sont présentés en **gras et soulignés** (`<u>**ide
 - **TAG** : <u>**id_tag**</u>, libelle_tag
 - **PLAYLIST** : <u>**id_playlist**</u>, nom_playlist, date_creation
 
-### 2.3 Tableau des 9 associations
+### 2.3 Tableau des 10 associations
 
 | Association | Entité 1 (cardinalités) | Entité 2 (cardinalités) | Attributs portés | Règles associées |
 |---|---|---|---|---|
+| **VERIFIER** | `UTILISATEUR` (`0,n`) | `VERIFICATION_COMPTE` (`1,1`) | Aucun | `RG13`, `RG21` |
 | **AJOUTER** | `UTILISATEUR` (`0,n`) | `MEDIA` (`1,1`) | Aucun | `RG2`, `RG10`, `RG13` |
 | **CLASSER** | `MEDIA` (`1,1`) | `CATEGORIE` (`0,n`) | Aucun | `RG4`, `RG12` |
 | **ETIQUETER** | `MEDIA` (`0,n`) | `TAG` (`0,n`) | Aucun | `RG5` |
@@ -139,6 +142,16 @@ Les identifiants primaires sont présentés en **gras et soulignés** (`<u>**ide
 | `email_user` | Adresse e-mail de connexion | `AN` | `255` | Obligatoire, unique (insensible à la casse), format e-mail | `alice.martin@ecole.fr` | `UTILISATEUR` |
 | `mdp_user` | Empreinte du mot de passe | `AN` | `100` | Obligatoire, hachage BCrypt uniquement (jamais en clair) | `$2a$12$...` | `UTILISATEUR` |
 | `role_user` | Rôle unique de l'utilisateur | `A` | `10` | Obligatoire, `ADMIN` ou `MEMBRE`, défaut `MEMBRE` | `MEMBRE` | `UTILISATEUR` |
+| `email_verifie` | Indicateur d'adresse e-mail confirmée | `A` | `5` | Booléen (`BOOLEAN`), obligatoire, défaut `FALSE` | `TRUE` | `UTILISATEUR` |
+| `echecs_connexion` | Compteur d'échecs de connexion consécutifs | `N` | `3` | Obligatoire, `>= 0`, défaut `0` | `0` | `UTILISATEUR` |
+| `verrouille_jusqua` | Fin du verrouillage temporaire anti brute-force | `DH` | `-` | Facultatif, `NULL` si compte non verrouillé | `01/01/2027 11:00` | `UTILISATEUR` |
+| `id_verif` | Identifiant de la demande de vérification | `N` | `10` | PK, auto-généré, obligatoire | `14` | `VERIFICATION_COMPTE` |
+| `code_hash` | Empreinte SHA-256 du code OTP (6 chiffres) | `AN` | `64` | Obligatoire, hexadécimal (jamais en clair) | `a665a459...` | `VERIFICATION_COMPTE` |
+| `type_verif` | Objet du code de vérification | `A` | `16` | Obligatoire, `INSCRIPTION` ou `RESET_MDP` | `INSCRIPTION` | `VERIFICATION_COMPTE` |
+| `date_expiration` | Date et heure d'expiration du code | `DH` | `-` | Obligatoire (`+15 min` après émission) | `01/01/2027 10:45` | `VERIFICATION_COMPTE` |
+| `nb_tentatives` | Nombre d'essais saisis sur ce code | `N` | `2` | Obligatoire, entre `0` et `5`, défaut `0` | `1` | `VERIFICATION_COMPTE` |
+| `utilise` | Indique si le code a déjà été consommé | `A` | `5` | Booléen (`BOOLEAN`), obligatoire, défaut `FALSE` | `FALSE` | `VERIFICATION_COMPTE` |
+| `date_envoi` | Date et heure d'envoi du courriel OTP | `DH` | `-` | Obligatoire, automatique (`CURRENT_TIMESTAMP`) | `01/01/2027 10:30` | `VERIFICATION_COMPTE` |
 | `id_media` | Identifiant du média | `N` | `10` | PK, auto-généré, obligatoire | `42` | `MEDIA` |
 | `titre_media` | Titre du média | `AN` | `200` | Obligatoire, non vide | `Cours Java Avancé` | `MEDIA` |
 | `desc_media` | Description du média | `AN` | `Texte` | Facultatif | `Support du chapitre 3 sur JDBC` | `MEDIA` |

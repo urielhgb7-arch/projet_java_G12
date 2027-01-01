@@ -3,9 +3,9 @@
 **Projet** : Application de gestion de contenu multimédia (Groupe 12)
 **Formation** : L2 Informatique, module Java avancé
 **Dépôt** : `projet_java_G12` (`https://github.com/urielhgb7-arch/projet_java_G12`)
-**Version** : 2.0 (Architecture Modulaire à Isolation des Pannes, `F1` à `F14`, `RG1` à `RG20`)
-**Date** : 2026-12-29
-**Statut** : Référence technique consolidée (pré-implémentation Stage 2 BDD/TDD)
+**Version** : 2.1 (Architecture Modulaire, Diagrammes UML complets, `F1` à `F14`, `RG1` à `RG21` et inscription en ligne SMTP TLS sécurisée)
+**Date** : 2027-01-01
+**Statut** : Référence technique consolidée (prête pour implémentation et soutenance)
 **Documents liés** : [ENONCE_MCD_DICTIONNAIRE.md](./ENONCE_MCD_DICTIONNAIRE.md), [README.md](../README.md), [CONTRIBUTING.md](../CONTRIBUTING.md), [.gitignore](../.gitignore)
 
 ---
@@ -37,7 +37,7 @@ Les fonctionnalités `F1` à `F14` sont strictement identiques à [ENONCE_MCD_DI
 
 | N° | Module | Package vertical | Fonctionnalités | Acteur | Obligatoire (`app.properties`) | Lot |
 |---|---|---|---|---|---|---|
-| **F1** | Comptes | `modules.auth` | S'inscrire, se connecter, se déconnecter, modifier son profil | Tous | Oui (`isRequired = true`) | Lot A |
+| **F1** | Comptes | `modules.auth` | S'inscrire en ligne (vérification e-mail OTP SMTP TLS), se connecter, se déconnecter, modifier son profil, réinitialiser son mot de passe | Tous | Oui (`isRequired = true`) | Lot A |
 | **F2** | Utilisateurs | `modules.adminusers` | Consulter et supprimer des comptes, attribuer un rôle | Administrateur | Non (`module.adminusers.enabled`) | Lot A |
 | **F3** | Médias | `modules.media` | Ajouter, consulter, modifier, supprimer un média, choisir sa visibilité (public ou privé) | Tous | Oui (`isRequired = true`) | Lot B |
 | **F4** | Catégories | `modules.categories` | Créer, modifier, supprimer une catégorie | Administrateur | Non (`module.categories.enabled`) | Lot C |
@@ -61,7 +61,7 @@ Un socle commun (`core/` + `pom.xml` + `sql/01_schema.sql`) est fusionné en pre
 
 ---
 
-## 3. Matrice de traçabilité des règles de gestion (`RG1` à `RG20`)
+## 3. Matrice de traçabilité des règles de gestion (`RG1` à `RG21`)
 
 | RG | Énoncé exact | Application SQL (PostgreSQL) | Application Java (`core` / `modules.*`) | Vérification clé |
 |---|---|---|---|---|
@@ -85,14 +85,15 @@ Un socle commun (`core/` + `pom.xml` + `sql/01_schema.sql`) est fusionné en pre
 | **RG18** | La mise à la corbeille d'un média est une suppression logique réversible (`date_suppression` renseignée) : un média en corbeille est exclu des recherches, playlists, favoris, partages et statistiques courantes jusqu'à sa restauration ou sa suppression physique définitive. | `media.date_suppression TIMESTAMPTZ NULL`, index partiels `idx_media_actifs` et `idx_media_corbeille`. | `modules.trash` gère mise en corbeille (`SET date_suppression = CURRENT_TIMESTAMP`), restauration (`SET date_suppression = NULL`) et suppression définitive (`DELETE` + purge disque post-commit). Toutes les requêtes actives filtrent `m.date_suppression IS NULL`. | Restauration ramène le média avec ses tags, playlists, favoris, partages et évaluations intacts. |
 | **RG19** | Lors d'un import assisté (glisser-déposer ou sélecteur), les métadonnées détectées automatiquement (titre initial, extension, taille, dimensions d'image, nombre de pages PDF) restent modifiables manuellement en cas de format non reconnu. | Mêmes contraintes `media` + tables filles (`ck_image_*`, `ck_document_nb_pages`). | `modules.smartimport` extrait les métadonnées via `ImageIO` et `PdfBoxMetadataExtractor` (dans un `try/catch` isolé) et pré-remplit un formulaire éditable. | Un PDF chiffré ou corrompu affiche un avertissement discret et laisse l'utilisateur saisir `nb_pages` manuellement. |
 | **RG20** | L'application est découpée en modules fonctionnels isolés autour d'un noyau commun : toute erreur d'exécution ou désactivation d'un module est confinée à son panneau sans interrompre les autres modules. | Schéma partagé strictement propriétaire par module (chaque module n'écrit que dans ses tables dédiées). | Interface `FeatureModule`, `ModuleRegistry`, `FeatureFlags` (`app.properties`), Error Boundary Swing `SafeModulePanel` (sync + `SwingWorker`), `AppEventBus` isolant chaque abonné par `try/catch`, zéro import `modules.X -> modules.Y`. | Désactiver `module.stats.enabled=false` ou lever une exception dans `favorites` laisse `MainFrame` et tous les autres onglets opérationnels. |
+| **RG21** | Tout compte créé en ligne doit valider son adresse e-mail par un code OTP à usage unique (6 chiffres `SecureRandom`, transmis par SMTP TLS, stocké en SHA-256, expirant après 15 min, max 5 tentatives et 1 envoi par minute) avant d'ouvrir une session. La connexion applique un mot de passe fort, un verrouillage de 15 min après 5 échecs consécutifs et des messages anti-énumération. | Colonnes `email_verifie BOOLEAN`, `echecs_connexion INTEGER`, `verrouille_jusqua TIMESTAMPTZ` sur `utilisateur` + table `verification_compte` (`code_hash CHAR(64)`, `type_verif`, `date_expiration`, `nb_tentatives CHECK (0..5)`, `utilise`, `date_envoi`, FK `ON DELETE CASCADE`). | `OtpService` (`SecureRandom`, SHA-256, `MessageDigest.isEqual`), `EmailSender` (`angus-mail` en `STARTTLS`/`SMTPS` avec vérification d'identité TLS), `PasswordPolicy` (10+ car., maj/min/chiffre/spécial), verrouillage temporaire dans `AuthService`. | Un compte non vérifié ne peut pas se connecter ; un code expiré, déjà utilisé ou dépassant 5 essais est invalidé ; aucun code ni mot de passe en clair en base ou en log. |
 
 ---
 
 ## 4. Modèle de données et dictionnaire de données
 
-### 4.1 Synthèse du modèle (15 tables PostgreSQL)
-Le dictionnaire exhaustif (`Code | Désignation | Type | Taille | Contrainte | Exemple | Appartient à`) et le MCD Merise complet figurent dans [ENONCE_MCD_DICTIONNAIRE.md](./ENONCE_MCD_DICTIONNAIRE.md). Les 15 tables physiques sont :
-1. **Entités principales (5)** : `utilisateur`, `categorie`, `tag`, `media` (avec `date_suppression`), `playlist`.
+### 4.1 Synthèse du modèle (16 tables PostgreSQL)
+Le dictionnaire exhaustif (`Code | Désignation | Type | Taille | Contrainte | Exemple | Appartient à`) et le MCD Merise complet figurent dans [ENONCE_MCD_DICTIONNAIRE.md](./ENONCE_MCD_DICTIONNAIRE.md). Les 16 tables physiques sont :
+1. **Entités principales (6)** : `utilisateur` (avec `email_verifie`, `echecs_connexion`, `verrouille_jusqua`), `verification_compte` (OTP SHA-256 `RG21`), `categorie`, `tag`, `media` (avec `date_suppression`), `playlist`.
 2. **Sous-types `XT` de `media` (4)** : `image`, `video`, `audio`, `document`.
 3. **Associations `N,N` (6)** : `etiqueter`, `contenir`, `partager`, `favoriser`, `consulter`, `evaluer`.
 
@@ -106,6 +107,20 @@ erDiagram
         varchar email_user UK
         varchar mdp_user
         varchar role_user
+        boolean email_verifie
+        integer echecs_connexion
+        timestamptz verrouille_jusqua
+    }
+
+    VERIFICATION_COMPTE {
+        integer id_verif PK
+        char code_hash
+        varchar type_verif
+        timestamptz date_expiration
+        smallint nb_tentatives
+        boolean utilise
+        timestamptz date_envoi
+        integer id_user FK
     }
 
     CATEGORIE {
@@ -200,6 +215,7 @@ erDiagram
         timestamptz date_eval
     }
 
+    UTILISATEUR ||--o{ VERIFICATION_COMPTE : "VERIFIER (CASCADE)"
     UTILISATEUR ||--o{ MEDIA : "AJOUTER (CASCADE)"
     CATEGORIE ||--o{ MEDIA : "CLASSER (RESTRICT)"
     MEDIA ||--o| IMAGE : "sous-type XT"
@@ -226,7 +242,7 @@ Chaque module détient l'écriture exclusive sur ses tables afin d'éviter les c
 
 | Module | Tables en écriture exclusive | Tables lues (jointures `SELECT` uniquement) |
 |---|---|---|
-| `modules.auth` | `utilisateur` (inscription, profil) | `utilisateur` |
+| `modules.auth` | `utilisateur` (inscription, profil, verrouillage), `verification_compte` (OTP `RG21`) | `utilisateur`, `verification_compte` |
 | `modules.adminusers` | `utilisateur` (rôle, suppression cascade `RG13`) | `utilisateur`, `media` (collecte `chemin_media` avant delete) |
 | `modules.media` | `media`, `image`, `video`, `audio`, `document` (création, MAJ, visibilité) | `categorie`, `partager`, `tag`, `etiqueter` |
 | `modules.smartimport` | Délègue la création atomique via le port `core.contract.MediaWritePort` | `categorie` |
@@ -245,34 +261,61 @@ Chaque module détient l'écriture exclusive sur ses tables afin d'éviter les c
 
 ## 5. Script DDL PostgreSQL 14+ de référence et requêtes critiques
 
-### 5.1 Script DDL complet (15 tables + triggers XT + anti-auto-partage)
+### 5.1 Script DDL complet (16 tables + triggers XT + anti-auto-partage + OTP)
 Ce script sera versionné dans `sql/01_schema.sql` au Lot 0.
 
 ```sql
 -- =============================================================================
 -- Schema PostgreSQL 14+ : Application de gestion de contenu multimedia (Groupe 12)
--- Version 2.0 : 15 tables (F1..F14, RG1..RG20), fidele au MCD et au dictionnaire.
+-- Version 2.1 : 16 tables (F1..F14, RG1..RG21), fidele au MCD et au dictionnaire.
 -- =============================================================================
 
 BEGIN;
 
--- 1. UTILISATEUR
+-- 1. UTILISATEUR (inclut securite d'authentification RG21)
 CREATE TABLE utilisateur (
-    id_user    INTEGER GENERATED ALWAYS AS IDENTITY,
-    nom_user   VARCHAR(100) NOT NULL,
-    email_user VARCHAR(255) NOT NULL,
-    mdp_user   VARCHAR(100) NOT NULL,
-    role_user  VARCHAR(10)  NOT NULL DEFAULT 'MEMBRE',
+    id_user           INTEGER      GENERATED ALWAYS AS IDENTITY,
+    nom_user          VARCHAR(100) NOT NULL,
+    email_user        VARCHAR(255) NOT NULL,
+    mdp_user          VARCHAR(100) NOT NULL,
+    role_user         VARCHAR(10)  NOT NULL DEFAULT 'MEMBRE',
+    email_verifie     BOOLEAN      NOT NULL DEFAULT FALSE,
+    echecs_connexion  INTEGER      NOT NULL DEFAULT 0,
+    verrouille_jusqua TIMESTAMPTZ,
     CONSTRAINT pk_utilisateur PRIMARY KEY (id_user),
     CONSTRAINT uq_utilisateur_email UNIQUE (email_user),
     CONSTRAINT ck_utilisateur_nom_non_vide CHECK (BTRIM(nom_user) <> ''),
     CONSTRAINT ck_utilisateur_email_format CHECK (POSITION('@' IN email_user) > 1),
     CONSTRAINT ck_utilisateur_mdp_non_vide CHECK (BTRIM(mdp_user) <> ''),
-    CONSTRAINT ck_utilisateur_role CHECK (role_user IN ('ADMIN', 'MEMBRE'))
+    CONSTRAINT ck_utilisateur_role CHECK (role_user IN ('ADMIN', 'MEMBRE')),
+    CONSTRAINT ck_utilisateur_echecs_positif CHECK (echecs_connexion >= 0)
 );
 
 CREATE UNIQUE INDEX uq_utilisateur_email_lower
     ON utilisateur (LOWER(email_user));
+
+-- 1b. VERIFICATION_COMPTE (OTP SHA-256 pour inscription en ligne et reset MDP, RG21)
+CREATE TABLE verification_compte (
+    id_verif        INTEGER     GENERATED ALWAYS AS IDENTITY,
+    id_user         INTEGER     NOT NULL,
+    code_hash       CHAR(64)    NOT NULL,
+    type_verif      VARCHAR(16) NOT NULL,
+    date_expiration TIMESTAMPTZ NOT NULL,
+    nb_tentatives   SMALLINT    NOT NULL DEFAULT 0,
+    utilise         BOOLEAN     NOT NULL DEFAULT FALSE,
+    date_envoi      TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT pk_verification_compte PRIMARY KEY (id_verif),
+    CONSTRAINT fk_verif_utilisateur FOREIGN KEY (id_user)
+        REFERENCES utilisateur (id_user)
+        ON DELETE CASCADE,
+    CONSTRAINT ck_verif_code_hash_hex CHECK (code_hash ~ '^[0-9a-f]{64}$'),
+    CONSTRAINT ck_verif_type CHECK (type_verif IN ('INSCRIPTION', 'RESET_MDP')),
+    CONSTRAINT ck_verif_tentatives CHECK (nb_tentatives BETWEEN 0 AND 5)
+);
+
+CREATE INDEX idx_verif_user_type_exp
+    ON verification_compte (id_user, type_verif, date_expiration DESC)
+    WHERE utilise = FALSE;
 
 -- 2. CATEGORIE
 CREATE TABLE categorie (
@@ -824,7 +867,360 @@ sequenceDiagram
     M-->>U: Media affiche / ouvert sans interruption
 ```
 
-### 6.5 Exécution EDT et traduction `SQLSTATE`
+### 6.5 Diagrammes UML complets (Cas d'utilisation, Classes, Séquences clés et Déploiement)
+
+#### 6.5.1 Diagramme de cas d'utilisation UML (`Membre`, `Administrateur`, `F1` à `F14`)
+
+```mermaid
+flowchart LR
+    M["Acteur : Membre"]
+    A["Acteur : Administrateur"]
+    S["Serveur SMTP TLS"]
+
+    subgraph SYS["Application de gestion de contenu multimédia (Groupe 12)"]
+        UC1(["F1 : S'inscrire, vérifier e-mail, se connecter, profil"])
+        UC1_OTP(["Vérifier code OTP e-mail"])
+        UC2(["F2 : Gérer comptes et rôles"])
+        UC3(["F3 : Ajouter, consulter, modifier, supprimer média"])
+        UC4(["F4 : Gérer catégories"])
+        UC5(["F5 : Gérer tags sur média"])
+        UC6(["F6 : Gérer playlists ordonnées"])
+        UC7(["F7 : Recherche multicritère"])
+        UC8(["F8 : Favoris personnels"])
+        UC9(["F9 : Partage ciblé média privé"])
+        UC10(["F10 : Tableau de bord statistiques"])
+        UC11(["F11 : Historique personnel"])
+        UC12(["F12 : Évaluations et modération"])
+        UC13(["F13 : Corbeille et restauration"])
+        UC14(["F14 : Import assisté Drag and Drop"])
+    end
+
+    A -. "hérite de" .-> M
+
+    M --- UC1
+    M --- UC3
+    M --- UC5
+    M --- UC6
+    M --- UC7
+    M --- UC8
+    M --- UC9
+    M --- UC10
+    M --- UC11
+    M --- UC12
+    M --- UC13
+    M --- UC14
+
+    A --- UC2
+    A --- UC4
+
+    UC1 -. "include" .-> UC1_OTP
+    UC1_OTP --- S
+    UC14 -. "extend" .-> UC3
+    UC12 -. "modération" .-> A
+```
+
+#### 6.5.2 Diagramme de classes UML (modèle métier, micro-noyau `core` et authentification sécurisée)
+
+```mermaid
+classDiagram
+    class RoleUser {
+        <<enumeration>>
+        ADMIN
+        MEMBRE
+    }
+    class VisibiliteMedia {
+        <<enumeration>>
+        PUBLIC
+        PRIVE
+    }
+    class TypeMedia {
+        <<enumeration>>
+        IMAGE
+        VIDEO
+        AUDIO
+        DOCUMENT
+    }
+    class TypeVerification {
+        <<enumeration>>
+        INSCRIPTION
+        RESET_MDP
+    }
+
+    class Utilisateur {
+        -int idUser
+        -String nomUser
+        -String emailUser
+        -String mdpUserHash
+        -RoleUser roleUser
+        -boolean emailVerifie
+        -int echecsConnexion
+        -OffsetDateTime verrouilleJusqua
+        +isAdmin() boolean
+        +estVerrouille(now) boolean
+    }
+
+    class VerificationCompte {
+        -int idVerif
+        -int idUser
+        -String codeHashSha256
+        -TypeVerification typeVerif
+        -OffsetDateTime dateExpiration
+        -int nbTentatives
+        -boolean utilise
+        -OffsetDateTime dateEnvoi
+        +estValide(now) boolean
+    }
+
+    class Media {
+        <<abstract>>
+        -int idMedia
+        -String titreMedia
+        -String descMedia
+        -String cheminMedia
+        -String formatMedia
+        -long tailleMedia
+        -OffsetDateTime dateAjout
+        -VisibiliteMedia visibiliteMedia
+        -OffsetDateTime dateSuppression
+        -int idUser
+        -int idCat
+        +getTypeMedia()* TypeMedia
+        +estEnCorbeille() boolean
+    }
+    class ImageMedia {
+        -int largeurImg
+        -int hauteurImg
+        +getTypeMedia() TypeMedia
+    }
+    class VideoMedia {
+        -int dureeVideo
+        -String resolutionVideo
+        +getTypeMedia() TypeMedia
+    }
+    class AudioMedia {
+        -int dureeAudio
+        -String artisteAudio
+        +getTypeMedia() TypeMedia
+    }
+    class DocumentMedia {
+        -int nbPages
+        +getTypeMedia() TypeMedia
+    }
+
+    class Categorie {
+        -int idCat
+        -String nomCat
+    }
+    class Tag {
+        -int idTag
+        -String libelleTag
+    }
+    class Playlist {
+        -int idPlaylist
+        -String nomPlaylist
+        -LocalDate dateCreation
+        -int idUser
+    }
+    class PlaylistItem {
+        -Media media
+        -int position
+    }
+
+    class FeatureModule {
+        <<interface>>
+        +getId() String
+        +getTitle() String
+        +isRequired() boolean
+        +isAccessibleBy(role) boolean
+        +createPanel() JPanel
+    }
+    class ModuleRegistry {
+        -List~FeatureModule~ modules
+        +register(module) void
+        +getActiveModules(role) List~FeatureModule~
+    }
+    class FeatureFlags {
+        +isEnabled(moduleId) boolean
+    }
+    class SafeModulePanel {
+        +runAsync(task, onSuccess) void
+        +showFallbackError(err) void
+        +resetModule() void
+    }
+    class AppEventBus {
+        +subscribe(type, listener) void
+        +publish(event) void
+    }
+    class MediaWritePort {
+        <<interface>>
+        +creerMediaTransactionnel(media, fichier) Media
+    }
+
+    class AuthService {
+        +inscrire(nom, email, mdp) void
+        +validerOtp(email, code) void
+        +connecter(email, mdp) Utilisateur
+        +reinitialiserMdp(email, code, nouveauMdp) void
+    }
+    class OtpService {
+        +genererCode6Chiffres() String
+        +hasherSha256(code) String
+        +comparerTempsConstant(a, b) boolean
+    }
+    class EmailSender {
+        +envoyerCodeOtp(destinataire, code, type) void
+    }
+
+    Media <|-- ImageMedia
+    Media <|-- VideoMedia
+    Media <|-- AudioMedia
+    Media <|-- DocumentMedia
+
+    Utilisateur "1" --> "0..*" VerificationCompte : verifie
+    Utilisateur "1" --> "0..*" Media : ajoute
+    Utilisateur "1" --> "0..*" Playlist : cree
+    Media "0..*" --> "1" Categorie : classe
+    Media "0..*" -- "0..*" Tag : etiquete
+    Playlist "1" *-- "0..*" PlaylistItem : contient
+    PlaylistItem "1" --> "1" Media : reference
+
+    Utilisateur --> RoleUser
+    Media --> VisibiliteMedia
+    Media ..> TypeMedia
+    VerificationCompte --> TypeVerification
+
+    ModuleRegistry o-- FeatureModule
+    ModuleRegistry --> FeatureFlags
+    SafeModulePanel ..> FeatureModule : encapsule
+    AuthService --> OtpService
+    AuthService --> EmailSender
+    AuthService --> Utilisateur
+    AuthService --> VerificationCompte
+```
+
+#### 6.5.3 Séquence UML : inscription en ligne sécurisée avec OTP SMTP TLS (`F1`, `RG1`, `RG21`)
+
+```mermaid
+sequenceDiagram
+    actor U as Visiteur
+    participant V as RegisterView
+    participant A as AuthService
+    participant P as PasswordPolicy / BCrypt
+    participant O as OtpService (SecureRandom/SHA-256)
+    participant DB as PostgreSQL
+    participant M as EmailSender (SMTP STARTTLS)
+
+    U->>V: Saisit nom, email, mot de passe fort
+    V->>A: inscrire(nom, email, mdp)
+    A->>A: Normalise email (lowercase + trim)
+    A->>P: Verifie complexite (10+ car., maj/min/chiffre/special)
+    P-->>A: Valide + hash BCrypt (cout 12)
+    A->>DB: Verifie unicite email + cooldown 60s (anti-spam)
+    A->>O: genererCode6Chiffres() + hasherSha256(code)
+    O-->>A: codeClair (RAM) + codeHash (hex 64)
+    A->>DB: Transaction : INSERT utilisateur (email_verifie=FALSE, role=MEMBRE) + INSERT verification_compte (exp=+15min)
+    A->>M: envoyerCodeOtp(email, codeClair, INSCRIPTION) [TLS verifie]
+    M-->>U: Courriel avec code a 6 chiffres
+    A-->>V: Message generique anti-enumeration
+    U->>V: Saisit le code recu
+    V->>A: validerOtp(email, codeSaisi)
+    A->>DB: Lit dernier OTP non utilise et non expire
+    A->>O: comparerTempsConstant(hashSaisi, codeHash)
+    alt Code exact (<= 5 essais)
+        A->>DB: Transaction : utilise=TRUE + email_verifie=TRUE
+        A-->>V: Compte active, connexion autorisee
+    else Code invalide
+        A->>DB: Incremente nb_tentatives (invalide a 5)
+        A-->>V: Erreur generique securisee
+    end
+```
+
+#### 6.5.4 Séquence UML : ajout transactionnel d'un média avec import assisté (`F3`, `F14`, `RG3`, `RG19`)
+
+```mermaid
+sequenceDiagram
+    actor U as Utilisateur
+    participant SI as modules.smartimport
+    participant EX as PdfBox / ImageIO
+    participant MW as MediaWritePort (modules.media)
+    participant STG as core.storage.StorageManager
+    participant DB as PostgreSQL
+
+    U->>SI: Depose un fichier (Drag and Drop)
+    SI->>EX: extraitMetadonnees(fichier) [try/catch isole]
+    EX-->>SI: Titre, format, taille, dimensions ou nb_pages (fallback manuel)
+    U->>SI: Ajuste categorie, visibilite (defaut PRIVE) et valide
+    SI->>MW: creerMediaTransactionnel(media, fichier)
+    MW->>STG: copyToRelativeStorage(type, fichier) -> chemin_media
+    MW->>DB: BEGIN
+    MW->>DB: INSERT INTO media (...) RETURNING id_media
+    MW->>DB: INSERT INTO image|video|audio|document (id_media, ...)
+    alt Succes COMMIT (trigger XT = 1)
+        MW->>DB: COMMIT
+        MW-->>SI: Media cree
+    else Erreur SQL ou IO
+        MW->>DB: ROLLBACK
+        MW->>STG: deleteQuietly(chemin_media)
+        MW-->>SI: Exception traduite sans stacktrace
+    end
+```
+
+#### 6.5.5 Séquence UML : partage ciblé et révocation immédiate (`F9`, `RG9`, `RG11`, `RG14`)
+
+```mermaid
+sequenceDiagram
+    actor A as Proprietaire (Membre A)
+    actor B as Destinataire (Membre B)
+    participant SH as modules.sharing
+    participant DB as PostgreSQL
+    participant PL as modules.playlist / favorites
+
+    A->>SH: Partager media PRIVE (id_media) avec B
+    SH->>DB: Verifie propriete (A) + actif + PRIVE + B != A
+    SH->>DB: INSERT INTO partager (id_user=B, id_media)
+    B->>PL: Consulte ses playlists ou favoris / recherche
+    PL->>DB: SELECT ... WHERE date_suppression IS NULL AND (PUBLIC OR proprietaire OR ADMIN OR EXISTS partager)
+    DB-->>PL: Media visible pour B (lecture seule)
+    A->>SH: Revoquer le partage avec B
+    SH->>DB: DELETE FROM partager WHERE id_user=B AND id_media=?
+    B->>PL: Rafraichit sa playlist / ses favoris
+    PL->>DB: Meme predicat SQL dynamique
+    DB-->>PL: Media masque immediatement pour B
+```
+
+#### 6.5.6 Diagramme de déploiement UML (Option 3 hybride sécurisée + cible API future)
+
+```mermaid
+flowchart TB
+    subgraph CLIENT["Poste Utilisateur (Windows / macOS / Linux)"]
+        JVM["JRE 17 / 21"]
+        APP["Application Java Swing + FlatLaf (core + 14 modules)"]
+        CFG["db.properties & smtp.properties locaux (ignores par Git)"]
+        FS[("Stockage local ./storage/<type>/")]
+    end
+
+    subgraph MAIL["Service Messagerie Externe"]
+        SMTP["Serveur SMTP TLS (STARTTLS 587 / SMTPS 465 - ex. Mailtrap sandbox / Gmail App Password)"]
+    end
+
+    subgraph DATA["Serveur Base de Donnees"]
+        PG[("PostgreSQL 14+ (16 tables, Triggers XT, OTP SHA-256)")]
+    end
+
+    subgraph FUTURE["Cible Production (hors L2)"]
+        API["API REST HTTPS (Spring Boot) portant les secrets DB et SMTP"]
+    end
+
+    JVM --> APP
+    APP --> CFG
+    APP -- "Lecture/Ecriture flux" --> FS
+    APP -- "SMTP TLS + checkserveridentity" --> SMTP
+    APP -- "JDBC SSL (sslmode=require si distant)" --> PG
+    APP -. "Cible si diffusion publique" .-> API
+    API -. "Secrets cote serveur uniquement" .-> PG
+```
+
+### 6.6 Exécution EDT et traduction `SQLSTATE`
 Toutes les opérations JDBC, hachage BCrypt, lectures PDFBox/ImageIO et copies disque s'exécutent hors de l'EDT via `SafeModulePanel.runAsync(...)` (`SwingWorker`). Les codes `SQLSTATE` sont traduits en exceptions métier sans jamais exposer de stacktrace :
 - `23505` : `ValidationException` (doublon e-mail, catégorie, tag, playlist/média, position, partage, favori, évaluation).
 - `23503` : `BusinessException` (`RG12` catégorie non vide incluant corbeille, ou référence absente).
@@ -832,6 +1228,8 @@ Toutes les opérations JDBC, hachage BCrypt, lectures PDFBox/ImageIO et copies d
 - `08001` / `08006` : `BusinessException` (base PostgreSQL indisponible).
 
 ---
+
+<div style="page-break-before: always;"></div>
 
 ## 7. Arborescence Maven cible et configuration locale
 
@@ -918,6 +1316,22 @@ module.history.enabled=true
 module.search.enabled=true
 ```
 
+`smtp.properties.example` (envoi réel des codes OTP via `STARTTLS`/`SMTPS`, copié en `./smtp.properties` ignoré par Git ; recommandé en démo : sandbox **Mailtrap** ou mot de passe d'application dédié) :
+```properties
+smtp.host=sandbox.smtp.mailtrap.io
+smtp.port=587
+smtp.auth=true
+smtp.starttls.enable=true
+smtp.starttls.required=true
+smtp.ssl.checkserveridentity=true
+smtp.username=CHANGE_ME
+smtp.password=CHANGE_ME
+smtp.from=no-reply@mediamanager-g12.local
+otp.expirationMinutes=15
+otp.maxAttempts=5
+otp.resendCooldownSeconds=60
+```
+
 ### 7.3 Dépendances Maven (`pom.xml` cible, JDK 17+)
 ```xml
 <properties>
@@ -945,6 +1359,11 @@ module.search.enabled=true
         <groupId>org.apache.pdfbox</groupId>
         <artifactId>pdfbox</artifactId>
         <version>3.0.7</version>
+    </dependency>
+    <dependency>
+        <groupId>org.eclipse.angus</groupId>
+        <artifactId>angus-mail</artifactId>
+        <version>2.0.5</version>
     </dependency>
     <dependency>
         <groupId>org.junit.jupiter</groupId>
@@ -1000,6 +1419,7 @@ Vérification effectuée le 2026-12-29 via `scout.mjs` et Maven Central :
 | `com.formdev:flatlaf` | `3.8` | `JFormDesigner/FlatLaf` | Actif (0 j), 4 341 | `Apache-2.0` | `SAFE_COMMERCIAL` | Look and Feel Swing moderne. |
 | `org.mindrot:jbcrypt` | `0.4` | `jeremyh/jBCrypt` | Ancien (2 227 j), 599 | `ISC` (Maven Central) | `SAFE_COMMERCIAL` sous réserve | Hachage BCrypt (`hashpw`, `checkpw`). Note : miroir GitHub remonte `NOASSERTION` via parseur Licensee ; alternative maintenue : `at.favre.lib:bcrypt` (`Apache-2.0`). |
 | `org.apache.pdfbox:pdfbox` | `3.0.7` | `apache/pdfbox` | Actif (0 j), 3 151 | `Apache-2.0` | `SAFE_COMMERCIAL` | Lecture optionnelle du nombre de pages PDF (`F14`, JDK 8+). |
+| `org.eclipse.angus:angus-mail` | `2.0.5` | `eclipse-ee4j/angus-mail` | Maintenu (Eclipse Foundation) | `EDL-1.0` / `EPL-2.0` | `SAFE_COMMERCIAL` | Implémentation officielle Jakarta Mail pour envoi SMTP TLS (`STARTTLS`/`SMTPS`, vérification OTP `RG21`). |
 | `org.junit.jupiter:junit-jupiter` | `6.1.3` (`test`) | `junit-team/junit-framework` | Actif (1 j), 7 074 | `EPL-2.0` | `CONDITIONAL_REVIEW` | Tests unitaires/DAO/architecture (portée `test`, JDK 17+). |
 
 ---
@@ -1011,6 +1431,7 @@ Vérification effectuée le 2026-12-29 via `scout.mjs` et Maven Central :
 - **ADR-003 (Port étroit `MediaWritePort` dans `core.contract`)** : permet à `modules.smartimport` (`F14`) de créer un média sans dupliquer la transaction SQL ni créer de dépendance directe vers `modules.media`.
 - **ADR-004 (Corbeille par `date_suppression` logique)** : préserve l'intégralité des associations (tags, playlists, favoris, partages, évaluations, historique) lors d'une restauration (`RG18`), et garantit `RG12` automatiquement sur la clé étrangère `media.id_cat`.
 - **ADR-005 (PDFBox 3.0.7 tolérant aux pannes pour `F14`)** : réutilisation d'une bibliothèque mature `Apache-2.0` plutôt qu'un parseur PDF maison fragile, encapsulée avec repli sur saisie manuelle (`RG19`).
+- **ADR-006 (Option 3 hybride : Desktop Swing + Vérification e-mail SMTP TLS, `RG21`)** : conserve la simplicité pédagogique de Java Swing/JDBC tout en offrant une vraie inscription en ligne vérifiée (OTP `SecureRandom` stocké en SHA-256, anti-brute-force, anti-énumération) via `angus-mail` (`STARTTLS`/`SMTPS`). Pour un déploiement grand public au-delà du cadre académique, une API REST intermédiaire devra porter les identifiants PostgreSQL et SMTP côté serveur.
 
 ---
 
@@ -1027,6 +1448,14 @@ Vérification effectuée le 2026-12-29 via `scout.mjs` et Maven Central :
 | Suppression dernier `ADMIN` | Moyenne | Comptage transactionnel avant suppression/rétrogradation dans `modules.adminusers`. |
 | Propagation de panne inter-modules | Moyenne | `SafeModulePanel` (sync + `SwingWorker`), `AppEventBus` (`try/catch` par abonné), `FeatureFlags`, test JUnit vérifiant zéro import `modules.X -> modules.Y`. |
 | Concurrence XT, `position`, `consulter` | Moyenne | `FOR UPDATE` dans trigger XT, `UNIQUE DEFERRABLE` sur `contenir.position`, upsert atomique `ON CONFLICT DO UPDATE` sur `consulter`. |
+| Attaque OTP / Brute-force / Énumération (`RG21`) | Critique | OTP généré via `SecureRandom` (jamais `Random`), stocké en SHA-256 hexadécimal (`code_hash`), expirant à `15 min`, usage unique (`utilise`), comparaison en temps constant (`MessageDigest.isEqual`), `5` essais max par code, cooldown `60 s` entre envois, blocage connexion `15 min` après `5` échecs (`verrouille_jusqua`), messages génériques ne révélant jamais si un e-mail existe déjà. |
+| Interception SMTP (MITM) & secrets client | Élevée | `STARTTLS` obligatoire (`mail.smtp.starttls.required=true`), validation stricte du certificat serveur (`mail.smtp.ssl.checkserveridentity=true`), `db.properties` et `smtp.properties` exclus de Git (`.gitignore`) ; avertissement explicite : ne jamais distribuer un `.jar` public contenant les secrets PostgreSQL/SMTP (passer par une API serveur en production). |
+
+### 12.1 Politique de sécurité d'authentification (`F1`, `RG21`)
+- **Complexité mot de passe** : minimum **10 caractères**, incluant au moins une majuscule, une minuscule, un chiffre et un caractère spécial ; hachage **BCrypt coût 12**.
+- **Cycle de vie OTP** : `6` chiffres générés par `java.security.SecureRandom`, condensat `SHA-256` stocké en base (`verification_compte.code_hash`), envoi asynchrone hors EDT, invalidation immédiate après consommation, expiration (`15 min`), nouveau renvoi ou `5` échecs.
+- **Anti-brute-force connexion** : incrément de `echecs_connexion` à chaque mot de passe erroné ; à `5` échecs consécutifs, `verrouille_jusqua = NOW() + INTERVAL '15 minutes'`, remise à zéro lors d'une connexion réussie.
+- **Démonstration en soutenance** : utiliser une boîte de test **Mailtrap** (capture sécurisée sans risque de spam) ou un serveur SMTP TLS dédié configuré via variables d'environnement / `smtp.properties` local.
 
 **Exigences non fonctionnelles** : requêtes courantes `< 200 ms` sur 1 000 médias locaux (index partiels inclus), zéro gel UI (`SwingWorker`), portabilité Windows/macOS/Linux (JDK 17/21, PostgreSQL 14+, chemins `/`), Javadoc complète sur les classes et méthodes publiques.
 
@@ -1034,8 +1463,8 @@ Vérification effectuée le 2026-12-29 via `scout.mjs` et Maven Central :
 
 ## 13. Plan de découpage par lots d'implémentation et de test
 
-1. **Lot 0 (Socle `core/` commun)** : `pom.xml`, `sql/01_schema.sql` (15 tables + triggers), `db.properties.example`, `app.properties.example`, `core/*` (`FeatureModule`, `ModuleRegistry`, `FeatureFlags`, `SafeModulePanel`, `AppEventBus`, `DatabaseConnection`, `PasswordUtil`, `StorageManager`, `SessionContext`, `model`, `contract`), test d'architecture inter-modules.
-2. **Lot A** : `modules.auth` (`F1`), `modules.adminusers` (`F2` + `RG13` + dernier `ADMIN`), `modules.sharing` (`F9` + `RG14` anti-auto-partage).
+1. **Lot 0 (Socle `core/` commun)** : `pom.xml` (incl. `angus-mail`), `sql/01_schema.sql` (16 tables + triggers), `db.properties.example`, `smtp.properties.example`, `app.properties.example`, `core/*` (`FeatureModule`, `ModuleRegistry`, `FeatureFlags`, `SafeModulePanel`, `AppEventBus`, `DatabaseConnection`, `PasswordUtil`, `StorageManager`, `SessionContext`, `model`, `contract`), test d'architecture inter-modules.
+2. **Lot A** : `modules.auth` (`F1` + `RG21` : inscription en ligne, OTP SHA-256 SMTP TLS, anti-brute-force, reset mot de passe), `modules.adminusers` (`F2` + `RG13` + dernier `ADMIN`), `modules.sharing` (`F9` + `RG14` anti-auto-partage).
 3. **Lot B** : `modules.media` (`F3` + `MediaWritePort` + `RG3`/`RG9`/`RG10`), `modules.smartimport` (`F14` + `PDFBox` + `RG19`), `modules.trash` (`F13` + `RG18` + purge disque post-commit).
 4. **Lot C** : `modules.categories` (`F4` + `RG12` actifs/corbeille), `modules.tags` (`F5` + `RG5`/`RG10`), `modules.reviews` (`F12` + `RG17` + modération `ADMIN`), `modules.stats` (`F10` filtré visibilité + actifs).
 5. **Lot D** : `modules.playlist` (`F6` + `RG6`/`RG7`/`RG8`/`RG11`), `modules.favorites` (`F8` + `RG11`/`RG15`), `modules.history` (`F11` + `RG16` + isolation `AppEventBus`), `modules.search` (`F7` + `RG9`/`RG18`).

@@ -10,8 +10,8 @@ Afin de garantir un apprentissage homogène et de satisfaire aux exigences de la
 
 | Lot | Intitulé du Lot | User Stories associées | Priorité | Poids total |
 | :--- | :--- | :--- | :--- | :--- |
-| **Sprint 0** | Micro-Noyau Modulaire & Base PostgreSQL | US-00A, US-00B | P1 (Socle) | 6 points |
-| **Lot A** | Comptes, Administration & Partage Ciblé | US-A1, US-A2, US-A3, US-A4 | P1 & P2 | 16 points |
+| **Sprint 0** | Micro-Noyau Modulaire & Base PostgreSQL (16 tables) | US-00A, US-00B | P1 (Socle) | 6 points |
+| **Lot A** | Comptes sécurisés (OTP SMTP TLS), Admin & Partage | US-A1, US-A2, US-A3, US-A4, US-A5 | P1 & P2 | 19 points |
 | **Lot B** | Médias, Import Drag & Drop & Corbeille | US-B1, US-B2, US-B3, US-B4 | P1 & P2 | 17 points |
 | **Lot C** | Catégories, Tags, Évaluations & Stats | US-C1, US-C2, US-C3, US-C4 | P1 & P2 | 16 points |
 | **Lot D** | Playlists, Favoris, Historique & Recherche | US-D1, US-D2, US-D3, US-D4 | P1 & P2 | 16 points |
@@ -45,7 +45,7 @@ Afin d'éviter tout conflit Git et d'empêcher qu'un bug dans un module ne plant
 ## 3. Maîtrise Individuelle et Préparation à la Soutenance
 
 Chaque étudiant doit maîtriser l'intégralité de son lot et savoir expliquer les points techniques suivants lors de la soutenance :
-- **Lot A** : Requêtes SQL préparées (`PreparedStatement`), hachage sécurisé des mots de passe avec `jBCrypt`, gestion des sessions utilisateur en mémoire (`SessionContext`), et mécanisme de partage ciblé avec révocation immédiate (`RG14`).
+- **Lot A** : Requêtes SQL préparées (`PreparedStatement`), hachage sécurisé des mots de passe avec `jBCrypt`, vérification e-mail OTP (`SecureRandom`, SHA-256, `MessageDigest.isEqual`, SMTP `STARTTLS` via `angus-mail`), anti-brute-force (verrouillage 15 min après 5 échecs), gestion des sessions (`SessionContext`), et partage ciblé avec révocation immédiate (`RG14`, `RG21`).
 - **Lot B** : Manipulation de l'héritage en base de données, gestion des flux binaires pour la copie vers `./storage/<type>`, mise en œuvre du glisser-déposer Swing (`TransferHandler`) avec extraction automatique des métadonnées (PDFBox, ImageIO), et logique de corbeille avec restauration (`RG18`).
 - **Lot C** : Implémentation des relations N-M, gestion des contraintes d'intégrité référentielle, calcul des notes moyennes d'évaluation, et génération de tableaux de bord statistiques agrégés.
 - **Lot D** : Gestion des positions ordonnées dans les playlists (`position`), requêtes SQL dynamiques pour la recherche multicritère, abonnement découplé aux événements d'ouverture de médias pour l'historique (`AppEventBus`), et gestion des favoris.
@@ -61,7 +61,7 @@ Chaque étudiant doit maîtriser l'intégralité de son lot et savoir expliquer 
 - **Récit** : En tant qu'équipe de développement, nous voulons initialiser le projet Maven et le schéma de base de données PostgreSQL complet afin de disposer d'un socle technique robuste.
 - **Critères d'acceptation BDD Gherkin** :
   - **Étant donné** un environnement Java 17/21 et PostgreSQL,
-  - **Quand** le fichier `pom.xml` (avec PostgreSQL JDBC, FlatLaf, jBCrypt, PDFBox, JUnit) et le script DDL complet (15 tables incluant le socle, `partager`, `favoriser`, `consulter`, `evaluer` et la colonne `date_suppression` sur `media`) sont exécutés,
+  - **Quand** le fichier `pom.xml` (avec PostgreSQL JDBC, FlatLaf, jBCrypt, PDFBox, Angus Mail, JUnit) et le script DDL complet (16 tables incluant le socle, `verification_compte`, `partager`, `favoriser`, `consulter`, `evaluer`, les colonnes de sécurité `utilisateur` et `date_suppression` sur `media`) sont exécutés,
   - **Alors** le projet compile sans erreur et toutes les tables sont créées proprement en base de données.
 
 #### US-00B : Micro-Noyau et Isolation des Pannes
@@ -76,23 +76,32 @@ Chaque étudiant doit maîtriser l'intégralité de son lot et savoir expliquer 
 
 ### Lot A : Comptes, Administration & Partage Ciblé (16 pts)
 
-#### US-A1 : Inscription d'un Nouveau Membre
+#### US-A1 : Inscription en Ligne Sécurisée et Politique de Mot de Passe
 - **Poids** : 3 points (`P1`, `modules.auth`)
-- **Module / Règles** : `F1`, `RG1`
-- **Récit** : En tant que visiteur, je veux créer un compte utilisateur avec un e-mail unique et un mot de passe haché par BCrypt afin d'accéder à la plateforme.
+- **Module / Règles** : `F1`, `RG1`, `RG21`
+- **Récit** : En tant que visiteur, je veux créer un compte en ligne avec un e-mail unique et un mot de passe fort haché par BCrypt afin d'initier l'activation sécurisée de mon compte.
 - **Critères d'acceptation BDD Gherkin** :
   - **Étant donné** un visiteur sur l'écran d'inscription,
-  - **Quand** il saisit un nom, un e-mail non encore utilisé et un mot de passe valide,
-  - **Alors** l'e-mail est normalisé en minuscules (`RG1`), le mot de passe est haché avec `jBCrypt`, et le compte est enregistré avec le rôle `MEMBRE`.
+  - **Quand** il saisit un nom, un e-mail valide et un mot de passe d'au moins 10 caractères (majuscule, minuscule, chiffre, spécial),
+  - **Alors** l'e-mail est normalisé en minuscules (`RG1`), le mot de passe est haché avec `jBCrypt` (coût 12), le compte est créé en `MEMBRE` avec `email_verifie = FALSE`, un code OTP `SecureRandom` haché SHA-256 est stocké (`+15 min`), et un message générique anti-énumération s'affiche.
 
-#### US-A2 : Connexion, Session et Gestion du Profil
+#### US-A2 : Connexion Anti-Brute-Force, Session et Gestion du Profil
 - **Poids** : 3 points (`P1`, `modules.auth`)
-- **Module / Règles** : `F1`, `RG1`
-- **Récit** : En tant qu'utilisateur, je veux me connecter, ouvrir une session, modifier mon profil et me déconnecter.
+- **Module / Règles** : `F1`, `RG1`, `RG21`
+- **Récit** : En tant qu'utilisateur vérifié, je veux me connecter de manière sécurisée, ouvrir une session, modifier mon profil et me déconnecter.
 - **Critères d'acceptation BDD Gherkin** :
-  - **Étant donné** un compte existant en base,
-  - **Quand** l'utilisateur saisit ses identifiants valides ou met à jour ses informations de profil,
-  - **Alors** `SessionContext` charge son rôle (`MEMBRE` ou `ADMIN`), active les onglets autorisés dans `MainFrame`, et persiste toute mise à jour de profil sans doublon d'e-mail.
+  - **Étant donné** un compte vérifié (`email_verifie = TRUE`) en base,
+  - **Quand** l'utilisateur saisit ses identifiants (ou enchaîne 5 mots de passe erronés),
+  - **Alors** `SessionContext` charge son rôle (`MEMBRE` ou `ADMIN`) en cas de succès (en remettant `echecs_connexion` à `0`) ; après 5 échecs consécutifs, le compte est verrouillé 15 minutes (`verrouille_jusqua`, `RG21`).
+
+#### US-A5 : Vérification E-mail OTP (SMTP TLS) et Réinitialisation de Mot de Passe
+- **Poids** : 3 points (`P1`, `modules.auth`)
+- **Module / Règles** : `F1`, `RG21`
+- **Récit** : En tant qu'utilisateur, je veux confirmer mon adresse e-mail via le code OTP reçu par courriel sécurisé (`STARTTLS`) ou réinitialiser mon mot de passe oublié.
+- **Critères d'acceptation BDD Gherkin** :
+  - **Étant donné** un code OTP de 6 chiffres envoyé par `EmailSender` (`angus-mail` `STARTTLS` avec vérification d'identité serveur),
+  - **Quand** l'utilisateur saisit ce code dans le délai de 15 minutes (ou demande un renvoi après le cooldown de 60 s),
+  - **Alors** l'empreinte SHA-256 est comparée en temps constant (`MessageDigest.isEqual`), le code est marqué `utilise = TRUE`, `email_verifie` passe à `TRUE` (ou le nouveau mot de passe fort est enregistré), et le code est invalidé au bout de 5 tentatives erronées.
 
 #### US-A3 : Administration des Comptes et Cascade
 - **Poids** : 5 points (`P1`, `modules.adminusers`)
@@ -238,8 +247,8 @@ Chaque étudiant doit maîtriser l'intégralité de son lot et savoir expliquer 
 
 | Étape | Objectif principal | Stories embarquées | Livrable vérifiable |
 | :--- | :--- | :--- | :--- |
-| **Sprint 0** (Commun, 3-4 j) | Socle PostgreSQL (15 tables) & Micro-noyau `core/` | `US-00A`, `US-00B` | DDL exécuté sans erreur, `MainFrame`, `SafeModulePanel`, `AppEventBus` et `FeatureFlags` opérationnels. |
-| **Sprint 1** (Semaine 1-2) | Coeur obligatoire `P1` (Comptes & Médias) | `US-A1`, `US-A2`, `US-B1`, `US-B2`, `US-C1` | Authentification BCrypt, catégories admin, import/lecture transactionnels des 4 types de médias. |
+| **Sprint 0** (Commun, 3-4 j) | Socle PostgreSQL (16 tables) & Micro-noyau `core/` | `US-00A`, `US-00B` | DDL exécuté sans erreur, `MainFrame`, `SafeModulePanel`, `AppEventBus` et `FeatureFlags` opérationnels. |
+| **Sprint 1** (Semaine 1-2) | Coeur obligatoire `P1` (Comptes OTP & Médias) | `US-A1`, `US-A2`, `US-A5`, `US-B1`, `US-B2`, `US-C1` | Inscription en ligne OTP SMTP TLS, connexion anti-brute-force, catégories admin, import/lecture transactionnels des 4 types de médias. |
 | **Sprint 2** (Semaine 2-3) | Fin du socle obligatoire `P1` | `US-A3`, `US-C2`, `US-D1`, `US-D2` | Administration complète, tags, playlists ordonnées et recherche multicritère validés de bout en bout. |
 | **Sprint 3** (Semaine 3-4) | Modules d'extension isolés `P2` & Recette | `US-A4`, `US-B3`, `US-B4`, `US-C3`, `US-C4`, `US-D3`, `US-D4` | Partage ciblé, corbeille, import Drag & Drop, notes/commentaires, statistiques, favoris et historique activés et testés. |
 

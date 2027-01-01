@@ -62,6 +62,7 @@ bin/
 .env.*
 !.env.example
 db.properties
+smtp.properties
 config.local.properties
 application-local.properties
 *.sql.dump

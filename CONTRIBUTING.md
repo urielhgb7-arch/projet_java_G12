@@ -65,7 +65,7 @@ Utilisez des messages courts, explicites et préfixés :
 ## 4. Règles de code et de sécurité obligatoires
 
 1. **Respect strict du modèle de données** : utilisez exactement les noms de tables, colonnes et contraintes définis dans le MCD et le dictionnaire de données (`UTILISATEUR`, `MEDIA`, `IMAGE`, `VIDEO`, `AUDIO`, `DOCUMENT`, `CATEGORIE`, `TAG`, `PLAYLIST`, `CONTENIR`).
-2. **Zéro mot de passe ou secret dans Git** : ne commitez jamais vos identifiants PostgreSQL personnels (`db.properties`, `.env`). Fournissez uniquement un fichier modèle sans secret (ex. `db.properties.example`).
+2. **Zéro mot de passe ou secret dans Git** : ne commitez jamais vos identifiants PostgreSQL ni SMTP personnels (`db.properties`, `smtp.properties`, `.env`). Fournissez uniquement des fichiers modèles sans secret (`db.properties.example`, `smtp.properties.example`).
 3. **Zéro fichier multimédia lourd dans Git** : les vidéos, audios, images de test et documents uploadés restent dans un dossier local ignoré (`uploads/` ou `medias/`).
 4. **Requêtes SQL paramétrées uniquement** : utilisez systématiquement `PreparedStatement` avec JDBC. Aucune concaténation de chaînes dans du SQL n'est acceptée.
 5. **Mots de passe hachés** : `mdp_user` ne doit jamais contenir un mot de passe en clair, ni en base ni dans les journaux (`logs`).

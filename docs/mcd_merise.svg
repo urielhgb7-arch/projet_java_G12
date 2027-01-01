@@ -1,221 +1,238 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 650" width="100%" height="auto" style="font-family:'Segoe UI',Arial,sans-serif;">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 665" width="100%" height="auto" style="font-family:'Segoe UI',Arial,sans-serif;">
   <defs>
     <style>
       .ent-box { fill: #ffffff; stroke: #0f2942; stroke-width: 1.8; rx: 4; ry: 4; }
       .ent-hdr { fill: #0f2942; }
-      .ent-title { fill: #ffffff; font-size: 12.5px; font-weight: 700; text-anchor: middle; letter-spacing: 0.04em; }
-      .attr { fill: #1e293b; font-size: 11.2px; }
-      .pk { fill: #0f172a; font-size: 11.2px; font-weight: 700; text-decoration: underline; }
+      .ent-title { fill: #ffffff; font-size: 11.8px; font-weight: 700; text-anchor: middle; letter-spacing: 0.04em; }
+      .attr { fill: #1e293b; font-size: 10.6px; }
+      .pk { fill: #0f172a; font-size: 10.6px; font-weight: 700; text-decoration: underline; }
       .assoc { fill: #f8fafc; stroke: #0f2942; stroke-width: 1.6; }
       .assoc-sep { stroke: #64748b; stroke-width: 1; }
-      .assoc-verb { fill: #0f2942; font-size: 11.2px; font-weight: 700; text-anchor: middle; letter-spacing: 0.03em; }
-      .assoc-attr { fill: #334155; font-size: 10px; font-style: italic; text-anchor: middle; }
+      .assoc-verb { fill: #0f2942; font-size: 10.8px; font-weight: 700; text-anchor: middle; letter-spacing: 0.03em; }
+      .assoc-attr { fill: #334155; font-size: 9.8px; font-style: italic; text-anchor: middle; }
       .lnk { fill: none; stroke: #1e3a5f; stroke-width: 1.5; }
-      .card { fill: #0f2942; font-size: 10.8px; font-weight: 700; paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
+      .card { fill: #0f2942; font-size: 10.2px; font-weight: 700; paint-order: stroke; stroke: #ffffff; stroke-width: 4px; stroke-linejoin: round; }
       .xt-shape { fill: #ffffff; stroke: #0f2942; stroke-width: 1.8; }
-      .xt-txt { fill: #0f2942; font-size: 12px; font-weight: 800; text-anchor: middle; }
+      .xt-txt { fill: #0f2942; font-size: 11.8px; font-weight: 800; text-anchor: middle; }
     </style>
   </defs>
 
-  <!-- ==================== 1. LINKS (drawn behind shapes, ZERO crossings) ==================== -->
+  <!-- ==================== 1. LINKS (ZERO crossings) ==================== -->
 
-  <!-- UTILISATEUR (top x=135,y=175) -> CREER (cx=340,cy=66) -> PLAYLIST (left x=505,y=66) -->
-  <polyline class="lnk" points="135,175 135,66 278,66" />
-  <line class="lnk" x1="402" y1="66" x2="505" y2="66" />
-  <text class="card" x="142" y="164">0,n</text>
-  <text class="card" x="480" y="59">1,1</text>
+  <!-- VERIFICATION_COMPTE (bottom x=132,y=146) -> VERIFIER (cx=132,y=173) -> UTILISATEUR (top x=132,y=200) -->
+  <line class="lnk" x1="132" y1="146" x2="132" y2="157" />
+  <line class="lnk" x1="132" y1="189" x2="132" y2="200" />
+  <text class="card" x="140" y="155">1,1</text>
+  <text class="card" x="140" y="198">0,n</text>
 
-  <!-- PLAYLIST (bottom x=615,y=114) -> CONTENIR (cx=615,cy=156) -> MEDIA (top x=615,y=198) -->
-  <line class="lnk" x1="615" y1="114" x2="615" y2="132" />
-  <line class="lnk" x1="615" y1="180" x2="615" y2="198" />
-  <text class="card" x="623" y="127">0,n</text>
-  <text class="card" x="623" y="193">0,n</text>
+  <!-- UTILISATEUR (top-right corner x=205,y=200) -> CREER (cx=365,cy=64) -> PLAYLIST (left x=515,y=64) -->
+  <polyline class="lnk" points="245,212 272,64 303,64" />
+  <line class="lnk" x1="427" y1="64" x2="515" y2="64" />
+  <text class="card" x="249" y="196">0,n</text>
+  <text class="card" x="488" y="57">1,1</text>
 
-  <!-- 5 parallel monotonic links between UTILISATEUR (right x=235) and MEDIA (left x=505) -->
-  <!-- 1) AJOUTER: y_left=205 -> oval(365, 148) -> y_right=225 -->
-  <polyline class="lnk" points="235,205 270,148 305,148" />
-  <polyline class="lnk" points="425,148 465,148 505,225" />
-  <text class="card" x="241" y="197">0,n</text>
-  <text class="card" x="482" y="217">1,1</text>
+  <!-- PLAYLIST (bottom x=625,y=110) -> CONTENIR (cx=625,cy=154) -> MEDIA (top x=625,y=198) -->
+  <line class="lnk" x1="625" y1="110" x2="625" y2="130" />
+  <line class="lnk" x1="625" y1="178" x2="625" y2="198" />
+  <text class="card" x="633" y="124">0,n</text>
+  <text class="card" x="633" y="193">0,n</text>
 
-  <!-- 2) PARTAGER: y_left=238 -> oval(365, 214) -> y_right=265 -->
-  <polyline class="lnk" points="235,238 272,214 293,214" />
-  <polyline class="lnk" points="437,214 466,214 505,265" />
-  <text class="card" x="241" y="234">0,n</text>
-  <text class="card" x="482" y="259">0,n</text>
+  <!-- 5 parallel monotonic links between UTILISATEUR (right x=245) and MEDIA (left x=515) -->
+  <!-- 1) AJOUTER -->
+  <polyline class="lnk" points="245,244 282,148 318,148" />
+  <polyline class="lnk" points="438,148 475,148 515,226" />
+  <text class="card" x="260" y="236">0,n</text>
+  <text class="card" x="488" y="218">1,1</text>
 
-  <!-- 3) FAVORISER: y_left=272 -> oval(365, 282) -> y_right=305 -->
-  <polyline class="lnk" points="235,272 272,282 293,282" />
-  <polyline class="lnk" points="437,282 468,282 505,305" />
-  <text class="card" x="241" y="268">0,n</text>
-  <text class="card" x="482" y="300">0,n</text>
+  <!-- 2) PARTAGER -->
+  <polyline class="lnk" points="245,280 282,216 306,216" />
+  <polyline class="lnk" points="450,216 476,216 515,266" />
+  <text class="card" x="252" y="274">0,n</text>
+  <text class="card" x="488" y="259">0,n</text>
 
-  <!-- 4) CONSULTER: y_left=306 -> oval(365, 356) -> y_right=350 -->
-  <polyline class="lnk" points="235,306 272,356 283,356" />
-  <polyline class="lnk" points="447,356 472,356 505,350" />
-  <text class="card" x="241" y="303">0,n</text>
-  <text class="card" x="482" y="346">0,n</text>
+  <!-- 3) FAVORISER -->
+  <polyline class="lnk" points="245,316 282,284 306,284" />
+  <polyline class="lnk" points="450,284 476,284 515,306" />
+  <text class="card" x="252" y="311">0,n</text>
+  <text class="card" x="488" y="301">0,n</text>
 
-  <!-- 5) EVALUER: y_left=340 -> oval(365, 442) -> y_right=400 -->
-  <polyline class="lnk" points="235,340 268,442 273,442" />
-  <polyline class="lnk" points="457,442 476,442 505,400" />
-  <text class="card" x="241" y="353">0,n</text>
-  <text class="card" x="482" y="413">0,n</text>
+  <!-- 4) CONSULTER -->
+  <polyline class="lnk" points="245,352 282,358 296,358" />
+  <polyline class="lnk" points="460,358 480,358 515,350" />
+  <text class="card" x="252" y="347">0,n</text>
+  <text class="card" x="488" y="346">0,n</text>
 
-  <!-- Right side of MEDIA (x=725) -> CLASSER / ETIQUETER -> CATEGORIE / TAG (x=895) -->
-  <!-- CLASSER (y=265) -->
-  <line class="lnk" x1="725" y1="265" x2="754" y2="265" />
-  <line class="lnk" x1="866" y1="265" x2="895" y2="265" />
-  <text class="card" x="731" y="258">1,1</text>
-  <text class="card" x="871" y="258">0,n</text>
+  <!-- 5) EVALUER -->
+  <polyline class="lnk" points="245,388 278,444 286,444" />
+  <polyline class="lnk" points="470,444 484,444 515,398" />
+  <text class="card" x="252" y="400">0,n</text>
+  <text class="card" x="488" y="410">0,n</text>
 
-  <!-- ETIQUETER (y=385) -->
-  <line class="lnk" x1="725" y1="385" x2="750" y2="385" />
-  <line class="lnk" x1="870" y1="385" x2="895" y2="385" />
-  <text class="card" x="731" y="378">0,n</text>
-  <text class="card" x="871" y="378">0,n</text>
+  <!-- Right side of MEDIA (x=735) -> CLASSER / ETIQUETER -> CATEGORIE / TAG (x=910) -->
+  <line class="lnk" x1="735" y1="265" x2="766" y2="265" />
+  <line class="lnk" x1="878" y1="265" x2="910" y2="265" />
+  <text class="card" x="741" y="258">1,1</text>
+  <text class="card" x="885" y="258">0,n</text>
 
-  <!-- Heritage Merise XT below MEDIA (bottom center x=615, y=440) -->
-  <line class="lnk" x1="615" y1="458" x2="615" y2="472" />
-  <line class="lnk" x1="615" y1="508" x2="615" y2="528" />
-  <!-- Horizontal distribution bus y=528 from x=190 to x=930 -->
-  <line class="lnk" x1="190" y1="528" x2="930" y2="528" />
-  <line class="lnk" x1="190" y1="528" x2="190" y2="548" />
-  <line class="lnk" x1="435" y1="528" x2="435" y2="548" />
-  <line class="lnk" x1="680" y1="528" x2="680" y2="548" />
-  <line class="lnk" x1="930" y1="528" x2="930" y2="548" />
+  <line class="lnk" x1="735" y1="385" x2="762" y2="385" />
+  <line class="lnk" x1="882" y1="385" x2="910" y2="385" />
+  <text class="card" x="741" y="378">0,n</text>
+  <text class="card" x="885" y="378">0,n</text>
 
-  <!-- Triangle pointing to MEDIA + XT circle -->
-  <polygon class="xt-shape" points="615,441 604,458 626,458" />
-  <circle class="xt-shape" cx="615" cy="490" r="18" />
-  <text class="xt-txt" x="615" y="494">XT</text>
+  <!-- Heritage Merise XT below MEDIA (bottom center x=625, y=438) -->
+  <line class="lnk" x1="625" y1="456" x2="625" y2="472" />
+  <line class="lnk" x1="625" y1="508" x2="625" y2="532" />
+  <line class="lnk" x1="195" y1="532" x2="950" y2="532" />
+  <line class="lnk" x1="195" y1="532" x2="195" y2="554" />
+  <line class="lnk" x1="445" y1="532" x2="445" y2="554" />
+  <line class="lnk" x1="695" y1="532" x2="695" y2="554" />
+  <line class="lnk" x1="950" y1="532" x2="950" y2="554" />
+
+  <polygon class="xt-shape" points="625,439 614,456 636,456" />
+  <circle class="xt-shape" cx="625" cy="490" r="18" />
+  <text class="xt-txt" x="625" y="494">XT</text>
 
 
   <!-- ==================== 2. ENTITIES (Rectangles Merise, sans FK) ==================== -->
 
-  <!-- UTILISATEUR (x=30, y=175, w=205, h=180) -->
-  <rect class="ent-box" x="30" y="175" width="205" height="180" />
-  <rect class="ent-hdr" x="30" y="175" width="205" height="28" rx="3" ry="3" />
-  <text class="ent-title" x="132.5" y="194">UTILISATEUR</text>
-  <text class="pk"   x="44" y="222">id_user</text>
-  <text class="attr" x="44" y="244">nom_user</text>
-  <text class="attr" x="44" y="266">email_user</text>
-  <text class="attr" x="44" y="288">mdp_user</text>
-  <text class="attr" x="44" y="310">role_user</text>
+  <!-- VERIFICATION_COMPTE (x=22, y=10, w=220, h=136) -->
+  <rect class="ent-box" x="22" y="10" width="220" height="136" />
+  <rect class="ent-hdr" x="22" y="10" width="220" height="24" rx="3" ry="3" />
+  <text class="ent-title" x="132" y="27">VERIFICATION_COMPTE</text>
+  <text class="pk"   x="34" y="48">id_verif</text>
+  <text class="attr" x="34" y="62">code_hash</text>
+  <text class="attr" x="34" y="76">type_verif</text>
+  <text class="attr" x="34" y="90">date_expiration</text>
+  <text class="attr" x="34" y="104">nb_tentatives</text>
+  <text class="attr" x="34" y="118">utilise</text>
+  <text class="attr" x="34" y="132">date_envoi</text>
 
-  <!-- PLAYLIST (x=505, y=18, w=220, h=96) -->
-  <rect class="ent-box" x="505" y="18" width="220" height="96" />
-  <rect class="ent-hdr" x="505" y="18" width="220" height="26" rx="3" ry="3" />
-  <text class="ent-title" x="615" y="36">PLAYLIST</text>
-  <text class="pk"   x="519" y="61">id_playlist</text>
-  <text class="attr" x="519" y="81">nom_playlist</text>
-  <text class="attr" x="519" y="101">date_creation</text>
+  <!-- UTILISATEUR (x=22, y=200, w=223, h=208) -->
+  <rect class="ent-box" x="22" y="200" width="223" height="208" />
+  <rect class="ent-hdr" x="22" y="200" width="223" height="27" rx="3" ry="3" />
+  <text class="ent-title" x="133.5" y="218">UTILISATEUR</text>
+  <text class="pk"   x="34" y="244">id_user</text>
+  <text class="attr" x="34" y="264">nom_user</text>
+  <text class="attr" x="34" y="284">email_user</text>
+  <text class="attr" x="34" y="304">mdp_user</text>
+  <text class="attr" x="34" y="324">role_user</text>
+  <text class="attr" x="34" y="344">email_verifie</text>
+  <text class="attr" x="34" y="364">echecs_connexion</text>
+  <text class="attr" x="34" y="384">verrouille_jusqua</text>
 
-  <!-- MEDIA (x=505, y=198, w=220, h=242) -->
-  <rect class="ent-box" x="505" y="198" width="220" height="242" />
-  <rect class="ent-hdr" x="505" y="198" width="220" height="28" rx="3" ry="3" />
-  <text class="ent-title" x="615" y="217">MEDIA</text>
-  <text class="pk"   x="519" y="244">id_media</text>
-  <text class="attr" x="519" y="264">titre_media</text>
-  <text class="attr" x="519" y="284">desc_media</text>
-  <text class="attr" x="519" y="304">chemin_media</text>
-  <text class="attr" x="519" y="324">format_media</text>
-  <text class="attr" x="519" y="344">taille_media</text>
-  <text class="attr" x="519" y="364">date_ajout</text>
-  <text class="attr" x="519" y="384">visibilite_media</text>
-  <text class="attr" x="519" y="404">date_suppression</text>
+  <!-- PLAYLIST (x=515, y=16, w=220, h=94) -->
+  <rect class="ent-box" x="515" y="16" width="220" height="94" />
+  <rect class="ent-hdr" x="515" y="16" width="220" height="25" rx="3" ry="3" />
+  <text class="ent-title" x="625" y="33">PLAYLIST</text>
+  <text class="pk"   x="529" y="58">id_playlist</text>
+  <text class="attr" x="529" y="78">nom_playlist</text>
+  <text class="attr" x="529" y="97">date_creation</text>
 
-  <!-- CATEGORIE (x=895, y=225, w=165, h=82) -->
-  <rect class="ent-box" x="895" y="225" width="165" height="82" />
-  <rect class="ent-hdr" x="895" y="225" width="165" height="26" rx="3" ry="3" />
-  <text class="ent-title" x="977.5" y="243">CATEGORIE</text>
-  <text class="pk"   x="909" y="269">id_cat</text>
-  <text class="attr" x="909" y="291">nom_cat</text>
+  <!-- MEDIA (x=515, y=198, w=220, h=240) -->
+  <rect class="ent-box" x="515" y="198" width="220" height="240" />
+  <rect class="ent-hdr" x="515" y="198" width="220" height="27" rx="3" ry="3" />
+  <text class="ent-title" x="625" y="216">MEDIA</text>
+  <text class="pk"   x="529" y="242">id_media</text>
+  <text class="attr" x="529" y="262">titre_media</text>
+  <text class="attr" x="529" y="282">desc_media</text>
+  <text class="attr" x="529" y="302">chemin_media</text>
+  <text class="attr" x="529" y="322">format_media</text>
+  <text class="attr" x="529" y="342">taille_media</text>
+  <text class="attr" x="529" y="362">date_ajout</text>
+  <text class="attr" x="529" y="382">visibilite_media</text>
+  <text class="attr" x="529" y="402">date_suppression</text>
 
-  <!-- TAG (x=895, y=345, w=165, h=82) -->
-  <rect class="ent-box" x="895" y="345" width="165" height="82" />
-  <rect class="ent-hdr" x="895" y="345" width="165" height="26" rx="3" ry="3" />
-  <text class="ent-title" x="977.5" y="363">TAG</text>
-  <text class="pk"   x="909" y="389">id_tag</text>
-  <text class="attr" x="909" y="411">libelle_tag</text>
+  <!-- CATEGORIE (x=910, y=224, w=168, h=82) -->
+  <rect class="ent-box" x="910" y="224" width="168" height="82" />
+  <rect class="ent-hdr" x="910" y="224" width="168" height="26" rx="3" ry="3" />
+  <text class="ent-title" x="994" y="242">CATEGORIE</text>
+  <text class="pk"   x="924" y="268">id_cat</text>
+  <text class="attr" x="924" y="290">nom_cat</text>
 
-  <!-- 4 Sous-types de MEDIA (y=548, h=86) -->
-  <!-- IMAGE -->
-  <rect class="ent-box" x="95" y="548" width="190" height="86" />
-  <rect class="ent-hdr" x="95" y="548" width="190" height="26" rx="3" ry="3" />
-  <text class="ent-title" x="190" y="566">IMAGE</text>
-  <text class="attr" x="109" y="594">largeur_img</text>
-  <text class="attr" x="109" y="616">hauteur_img</text>
+  <!-- TAG (x=910, y=344, w=168, h=82) -->
+  <rect class="ent-box" x="910" y="344" width="168" height="82" />
+  <rect class="ent-hdr" x="910" y="344" width="168" height="26" rx="3" ry="3" />
+  <text class="ent-title" x="994" y="362">TAG</text>
+  <text class="pk"   x="924" y="388">id_tag</text>
+  <text class="attr" x="924" y="410">libelle_tag</text>
 
-  <!-- VIDEO -->
-  <rect class="ent-box" x="340" y="548" width="190" height="86" />
-  <rect class="ent-hdr" x="340" y="548" width="190" height="26" rx="3" ry="3" />
-  <text class="ent-title" x="435" y="566">VIDEO</text>
-  <text class="attr" x="354" y="594">duree_video</text>
-  <text class="attr" x="354" y="616">resolution_video</text>
+  <!-- 4 Sous-types de MEDIA (y=554, h=86) -->
+  <rect class="ent-box" x="100" y="554" width="190" height="86" />
+  <rect class="ent-hdr" x="100" y="554" width="190" height="26" rx="3" ry="3" />
+  <text class="ent-title" x="195" y="572">IMAGE</text>
+  <text class="attr" x="114" y="600">largeur_img</text>
+  <text class="attr" x="114" y="622">hauteur_img</text>
 
-  <!-- AUDIO -->
-  <rect class="ent-box" x="585" y="548" width="190" height="86" />
-  <rect class="ent-hdr" x="585" y="548" width="190" height="26" rx="3" ry="3" />
-  <text class="ent-title" x="680" y="566">AUDIO</text>
-  <text class="attr" x="599" y="594">duree_audio</text>
-  <text class="attr" x="599" y="616">artiste_audio</text>
+  <rect class="ent-box" x="350" y="554" width="190" height="86" />
+  <rect class="ent-hdr" x="350" y="554" width="190" height="26" rx="3" ry="3" />
+  <text class="ent-title" x="445" y="572">VIDEO</text>
+  <text class="attr" x="364" y="600">duree_video</text>
+  <text class="attr" x="364" y="622">resolution_video</text>
 
-  <!-- DOCUMENT -->
-  <rect class="ent-box" x="835" y="548" width="190" height="86" />
-  <rect class="ent-hdr" x="835" y="548" width="190" height="26" rx="3" ry="3" />
-  <text class="ent-title" x="930" y="566">DOCUMENT</text>
-  <text class="attr" x="849" y="604">nb_pages</text>
+  <rect class="ent-box" x="600" y="554" width="190" height="86" />
+  <rect class="ent-hdr" x="600" y="554" width="190" height="26" rx="3" ry="3" />
+  <text class="ent-title" x="695" y="572">AUDIO</text>
+  <text class="attr" x="614" y="600">duree_audio</text>
+  <text class="attr" x="614" y="622">artiste_audio</text>
+
+  <rect class="ent-box" x="855" y="554" width="190" height="86" />
+  <rect class="ent-hdr" x="855" y="554" width="190" height="26" rx="3" ry="3" />
+  <text class="ent-title" x="950" y="572">DOCUMENT</text>
+  <text class="attr" x="869" y="610">nb_pages</text>
 
 
   <!-- ==================== 3. ASSOCIATIONS (Ovales Merise) ==================== -->
 
-  <!-- CREER (cx=340, cy=66) -->
-  <ellipse class="assoc" cx="340" cy="66" rx="62" ry="20" />
-  <text class="assoc-verb" x="340" y="70">CREER</text>
+  <!-- VERIFIER (cx=132, cy=173) -->
+  <ellipse class="assoc" cx="132" cy="173" rx="54" ry="15" />
+  <text class="assoc-verb" x="132" y="177">VERIFIER</text>
 
-  <!-- CONTENIR (cx=615, cy=156) -->
-  <ellipse class="assoc" cx="615" cy="156" rx="68" ry="24" />
-  <line class="assoc-sep" x1="556" y1="156" x2="674" y2="156" />
-  <text class="assoc-verb" x="615" y="151">CONTENIR</text>
-  <text class="assoc-attr" x="615" y="170">position</text>
+  <!-- CREER (cx=365, cy=64) -->
+  <ellipse class="assoc" cx="365" cy="64" rx="62" ry="20" />
+  <text class="assoc-verb" x="365" y="68">CREER</text>
 
-  <!-- AJOUTER (cx=365, cy=148) -->
-  <ellipse class="assoc" cx="365" cy="148" rx="60" ry="19" />
-  <text class="assoc-verb" x="365" y="152">AJOUTER</text>
+  <!-- CONTENIR (cx=625, cy=154) -->
+  <ellipse class="assoc" cx="625" cy="154" rx="68" ry="24" />
+  <line class="assoc-sep" x1="566" y1="154" x2="684" y2="154" />
+  <text class="assoc-verb" x="625" y="149">CONTENIR</text>
+  <text class="assoc-attr" x="625" y="168">position</text>
 
-  <!-- PARTAGER (cx=365, cy=214) -->
-  <ellipse class="assoc" cx="365" cy="214" rx="72" ry="23" />
-  <line class="assoc-sep" x1="302" y1="214" x2="428" y2="214" />
-  <text class="assoc-verb" x="365" y="209">PARTAGER</text>
-  <text class="assoc-attr" x="365" y="227">date_partage</text>
+  <!-- AJOUTER (cx=378, cy=148) -->
+  <ellipse class="assoc" cx="378" cy="148" rx="60" ry="19" />
+  <text class="assoc-verb" x="378" y="152">AJOUTER</text>
 
-  <!-- FAVORISER (cx=365, cy=282) -->
-  <ellipse class="assoc" cx="365" cy="282" rx="72" ry="23" />
-  <line class="assoc-sep" x1="302" y1="282" x2="428" y2="282" />
-  <text class="assoc-verb" x="365" y="277">FAVORISER</text>
-  <text class="assoc-attr" x="365" y="295">date_favori</text>
+  <!-- PARTAGER (cx=378, cy=216) -->
+  <ellipse class="assoc" cx="378" cy="216" rx="72" ry="23" />
+  <line class="assoc-sep" x1="315" y1="216" x2="441" y2="216" />
+  <text class="assoc-verb" x="378" y="211">PARTAGER</text>
+  <text class="assoc-attr" x="378" y="229">date_partage</text>
 
-  <!-- CONSULTER (cx=365, cy=356) -->
-  <ellipse class="assoc" cx="365" cy="356" rx="82" ry="30" />
-  <line class="assoc-sep" x1="292" y1="350" x2="438" y2="350" />
-  <text class="assoc-verb" x="365" y="345">CONSULTER</text>
-  <text class="assoc-attr" x="365" y="363">date_consult</text>
-  <text class="assoc-attr" x="365" y="376">nb_consult</text>
+  <!-- FAVORISER (cx=378, cy=284) -->
+  <ellipse class="assoc" cx="378" cy="284" rx="72" ry="23" />
+  <line class="assoc-sep" x1="315" y1="284" x2="441" y2="284" />
+  <text class="assoc-verb" x="378" y="279">FAVORISER</text>
+  <text class="assoc-attr" x="378" y="297">date_favori</text>
 
-  <!-- EVALUER (cx=365, cy=442) -->
-  <ellipse class="assoc" cx="365" cy="442" rx="92" ry="38" />
-  <line class="assoc-sep" x1="283" y1="430" x2="447" y2="430" />
-  <text class="assoc-verb" x="365" y="425">EVALUER</text>
-  <text class="assoc-attr" x="365" y="443">note_eval</text>
-  <text class="assoc-attr" x="365" y="456">commentaire_eval</text>
-  <text class="assoc-attr" x="365" y="469">date_eval</text>
+  <!-- CONSULTER (cx=378, cy=358) -->
+  <ellipse class="assoc" cx="378" cy="358" rx="82" ry="30" />
+  <line class="assoc-sep" x1="305" y1="352" x2="451" y2="352" />
+  <text class="assoc-verb" x="378" y="347">CONSULTER</text>
+  <text class="assoc-attr" x="378" y="365">date_consult</text>
+  <text class="assoc-attr" x="378" y="378">nb_consult</text>
 
-  <!-- CLASSER (cx=810, cy=265) -->
-  <ellipse class="assoc" cx="810" cy="265" rx="56" ry="20" />
-  <text class="assoc-verb" x="810" y="269">CLASSER</text>
+  <!-- EVALUER (cx=378, cy=444) -->
+  <ellipse class="assoc" cx="378" cy="444" rx="92" ry="38" />
+  <line class="assoc-sep" x1="296" y1="432" x2="460" y2="432" />
+  <text class="assoc-verb" x="378" y="427">EVALUER</text>
+  <text class="assoc-attr" x="378" y="445">note_eval</text>
+  <text class="assoc-attr" x="378" y="458">commentaire_eval</text>
+  <text class="assoc-attr" x="378" y="471">date_eval</text>
 
-  <!-- ETIQUETER (cx=810, cy=385) -->
-  <ellipse class="assoc" cx="810" cy="385" rx="60" ry="20" />
-  <text class="assoc-verb" x="810" y="389">ETIQUETER</text>
+  <!-- CLASSER (cx=822, cy=265) -->
+  <ellipse class="assoc" cx="822" cy="265" rx="56" ry="20" />
+  <text class="assoc-verb" x="822" y="269">CLASSER</text>
+
+  <!-- ETIQUETER (cx=822, cy=385) -->
+  <ellipse class="assoc" cx="822" cy="385" rx="60" ry="20" />
+  <text class="assoc-verb" x="822" y="389">ETIQUETER</text>
 </svg>

@@ -15,12 +15,13 @@ Ce document constitue le tableau de suivi agile pour l'application de gestion de
 
 | Code US | Intitulé de la User Story | Poids | Priorité | Lot / Paquet | Branche Git Cible | Statut Actuel |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **US-00A** | Initialisation Maven & DDL 15 tables | 3 pts | P1 | Sprint 0 (`core/db`) | `feature/sprint0-db` | `TODO` |
+| **US-00A** | Initialisation Maven & DDL 16 tables | 3 pts | P1 | Sprint 0 (`core/db`) | `feature/sprint0-db` | `TODO` |
 | **US-00B** | Micro-noyau & SafeModulePanel | 3 pts | P1 | Sprint 0 (`core/kernel`) | `feature/sprint0-kernel` | `TODO` |
-| **US-A1** | Inscription membre BCrypt (`RG1`) | 3 pts | P1 | Lot A (`modules.auth`) | `feature/lot-a-us-a1` | `TODO` |
-| **US-A2** | Connexion et gestion de profil | 3 pts | P1 | Lot A (`modules.auth`) | `feature/lot-a-us-a2` | `TODO` |
+| **US-A1** | Inscription en ligne & MDP fort (`RG1`, `RG21`) | 3 pts | P1 | Lot A (`modules.auth`) | `feature/lot-a-us-a1` | `TODO` |
+| **US-A2** | Connexion anti-brute-force & profil (`RG21`) | 3 pts | P1 | Lot A (`modules.auth`) | `feature/lot-a-us-a2` | `TODO` |
 | **US-A3** | Administration comptes et cascade | 5 pts | P1 | Lot A (`modules.adminusers`) | `feature/lot-a-us-a3` | `TODO` |
 | **US-A4** | Partage ciblé de média (`RG14`) | 5 pts | P2 | Lot A (`modules.sharing`) | `feature/lot-a-us-a4` | `TODO` |
+| **US-A5** | Vérification OTP SMTP TLS & reset MDP (`RG21`) | 3 pts | P1 | Lot A (`modules.auth`) | `feature/lot-a-us-a5` | `TODO` |
 | **US-B1** | Ajout transactionnel média (`RG9`) | 5 pts | P1 | Lot B (`modules.media`) | `feature/lot-b-us-b1` | `TODO` |
 | **US-B2** | Consultation sécurisée & Event | 4 pts | P1 | Lot B (`modules.media`) | `feature/lot-b-us-b2` | `TODO` |
 | **US-B3** | Corbeille logique & Restauration | 4 pts | P2 | Lot B (`modules.trash`) | `feature/lot-b-us-b3` | `TODO` |
